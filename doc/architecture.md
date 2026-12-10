@@ -12,6 +12,7 @@
 | `gopc/state.h` | ゲーム共通の局面型 `gopc_state` |
 | `gopc/shuffle.h` | 乱数関数型 `gopc_random_below` と、ジョーカーの枚数別のシャッフル関数 |
 | `gopc/klondike.h` | クロンダイクの[ルールID](klondike.md#ルールid)、配札、局面の参照、合法手の判定と適用、勝敗判定の関数 |
+| `gopc/freecell.h` | フリーセルのルールID、配札、局面の参照、合法手の判定と適用、勝敗判定の関数 |
 
 `gopc/klondike.h` は、関数の引数と戻り値に使う `gopc_state` の定義を `gopc/state.h` から読み込む。
 
@@ -92,3 +93,4 @@ void gopc_shuffle_two_jokers(uint8_t out_deck[54], gopc_random_below random_belo
 ## ゲーム別の設計
 
 - [クロンダイク](klondike.md)
+- [フリーセル](freecell.md)
