@@ -2,7 +2,29 @@
 
 A compact, pure C library for solitaire games, with immutable game states and a focus on small binaries.
 
-トランプのソリティアのルールを純粋なCで実装するプロジェクトです。現在は設計段階です。
+トランプのソリティアのルールを扱うC11静的ライブラリです。共通のカードID・局面型・シャッフルと、クロンダイクの4ルール（1枚／3枚めくり × 再配布禁止／無制限）を実装しています。
+
+## ビルドとテスト
+
+CMake 3.20 以上を推奨します。最低対応バージョンは 3.16 です。
+
+```sh
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+`ctest --test-dir` は CMake 3.20 で追加されました。3.16〜3.19 では、最後のコマンドの代わりにビルドディレクトリ内で `ctest` を実行します。
+
+```sh
+(cd build && ctest --output-on-failure)
+```
+
+ライブラリだけをビルドする場合は、最初のコマンドに `-DBUILD_TESTING=OFF` を追加します。CMakeのリンク対象は `gopc` です。
+
+## 使い方
+
+[`gopc/shuffle.h`](include/gopc/shuffle.h) の `gopc_shuffle_no_joker` と呼び出し側の乱数関数で52枚のデッキを作るか、保存したカードID列を用意します。[`klondike_deal`](doc/klondike.md#初期局面の生成) にデッキとルールIDを渡し、成功したら `klondike_can_*` で手の可否を確認して、対応する `klondike_do_*` から次の局面を取得します。元の局面は変わりません。
 
 ## 設計方針
 
