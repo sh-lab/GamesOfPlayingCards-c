@@ -14,7 +14,7 @@
 | `gopc/klondike.h` | クロンダイクの[ルールID](klondike.md#ルールid)、配札、局面の参照、合法手の判定と適用、勝敗判定の関数 |
 | `gopc/freecell.h` | フリーセルのルールID、配札、局面の参照、合法手の判定と適用、勝敗判定の関数 |
 
-`gopc/klondike.h` は、関数の引数と戻り値に使う `gopc_state` の定義を `gopc/state.h` から読み込む。
+`gopc/klondike.h` と `gopc/freecell.h` は、関数の引数と戻り値に使う `gopc_state` の定義を `gopc/state.h` から読み込む。
 
 ## 局面の基本構造
 
@@ -79,7 +79,7 @@ void gopc_shuffle_two_jokers(uint8_t out_deck[54], gopc_random_below random_belo
 
 カードIDを昇順に並べ、末尾から順に、まだ確定していない範囲から一様に選んだカードと交換する（Fisher–Yates 法）。乱数を使うのはデッキを作る段階だけとする。
 
-`gopc_shuffle_no_joker` の出力は、そのまま [クロンダイクの配札関数](klondike.md#初期局面の生成) に渡せる。
+`gopc_shuffle_no_joker` の出力は、そのまま [クロンダイクの配札関数](klondike.md#初期局面の生成) または[フリーセルの配札関数](freecell.md#公開api)に渡せる。
 
 ## 一手の判定と適用
 
