@@ -1,4 +1,5 @@
 #include "gopc/freecell.h"
+#include "gopc/card.h"
 #include <string.h>
 
 enum {
@@ -67,9 +68,9 @@ bool freecell_cell_card(const gopc_state *s, uint8_t cell, uint8_t *out_id)
 
 bool freecell_foundation_top(const gopc_state *s, uint8_t suit, uint8_t *out_id)
 {
-    if (suit >= 4 || !out_id)
+    if (suit >= GOPC_SUIT_COUNT || !out_id)
         return false;
-    for (int id = 48 + suit; id >= 0; id -= 4)
+    for (int id = GOPC_CARD_SPADE_K + suit; id >= 0; id -= GOPC_SUIT_COUNT)
         if (s->position[id] == FOUNDATION) {
             *out_id = (uint8_t)id;
             return true;
@@ -108,7 +109,7 @@ bool freecell_can_move_to_foundation(const gopc_state *s, uint8_t id)
         return false;
     uint8_t pos = s->position[id];
     return ((pos >= CELL && pos < CELL + CELLS) || exposed_tableau(s, pos)) &&
-           (id < 4 || s->position[id - 4] == FOUNDATION);
+           (gopc_card_rank(id) == GOPC_RANK_A || s->position[id - GOPC_SUIT_COUNT] == FOUNDATION);
 }
 
 gopc_state freecell_do_move_to_foundation(const gopc_state *s, uint8_t id)
@@ -120,7 +121,8 @@ gopc_state freecell_do_move_to_foundation(const gopc_state *s, uint8_t id)
 
 static bool can_stack(uint8_t upper, uint8_t lower)
 {
-    return (upper % 2 != lower % 2) && upper / 4 + 1 == lower / 4;
+    return gopc_card_color(upper) != gopc_card_color(lower) &&
+           gopc_card_rank(upper) + 1 == gopc_card_rank(lower);
 }
 
 static unsigned move_limit(const gopc_state *s, uint8_t dest)

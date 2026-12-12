@@ -8,7 +8,7 @@ set_target_properties(gopc PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES C_EX
 
 include(CTest)
 if(BUILD_TESTING)
-  foreach(test IN ITEMS shuffle klondike_board klondike_moves klondike_outcome freecell_board freecell_moves freecell_outcome)
+  foreach(test IN ITEMS card shuffle klondike_board klondike_moves klondike_outcome freecell_board freecell_moves freecell_outcome)
     add_executable(test_${test} tests/test_${test}.c)
     target_link_libraries(test_${test} PRIVATE gopc)
     add_test(NAME ${test} COMMAND test_${test})

@@ -1,4 +1,5 @@
 #include "gopc/klondike.h"
+#include "gopc/card.h"
 #include <string.h>
 
 enum {
@@ -110,9 +111,9 @@ bool klondike_tableau_card_at(const gopc_state *s, uint8_t column, uint8_t index
 
 bool klondike_foundation_top(const gopc_state *s, uint8_t suit, uint8_t *id)
 {
-    if (suit >= 4 || !id)
+    if (suit >= GOPC_SUIT_COUNT || !id)
         return false;
-    for (int card = 48 + suit; card >= 0; card -= 4) {
+    for (int card = GOPC_CARD_SPADE_K + suit; card >= 0; card -= GOPC_SUIT_COUNT) {
         if (s->position[card] == FOUNDATION) {
             *id = (uint8_t)card;
             return true;
@@ -176,7 +177,8 @@ static void reveal_exposed(gopc_state *s, uint8_t source)
 
 bool klondike_can_move_to_foundation(const gopc_state *s, uint8_t id)
 {
-    if (id >= CARDS || (id >= 4 && s->position[id - 4] != FOUNDATION))
+    if (id >= CARDS ||
+        (gopc_card_rank(id) != GOPC_RANK_A && s->position[id - GOPC_SUIT_COUNT] != FOUNDATION))
         return false;
     uint8_t pos = s->position[id];
     /* The lowest ID at a face-up position is the tip. */
@@ -199,7 +201,7 @@ bool klondike_can_move_to_tableau(const gopc_state *s, uint8_t id, uint8_t colum
     if (pos == FACE_UP + column)
         return false;
     if (pos == FOUNDATION) {
-        if (id < 48 && s->position[id + 4] == FOUNDATION)
+        if (gopc_card_rank(id) != GOPC_RANK_K && s->position[id + GOPC_SUIT_COUNT] == FOUNDATION)
             return false;
     } else if (!is_face_up(pos) && !is_waste_top(s, id)) {
         return false;
@@ -207,8 +209,9 @@ bool klondike_can_move_to_tableau(const gopc_state *s, uint8_t id, uint8_t colum
 
     uint8_t tip = card_at(s, FACE_UP + column);
     if (tip == OUTSIDE)
-        return id / 4 == 12;
-    return tip / 4 == id / 4 + 1 && (tip & 1) != (id & 1);
+        return gopc_card_rank(id) == GOPC_RANK_K;
+    return gopc_card_rank(tip) == gopc_card_rank(id) + 1 &&
+           gopc_card_color(tip) != gopc_card_color(id);
 }
 
 gopc_state klondike_do_move_to_tableau(const gopc_state *s, uint8_t id, uint8_t column)

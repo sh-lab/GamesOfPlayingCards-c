@@ -1,6 +1,31 @@
 #ifndef GOPC_CARD_H
 #define GOPC_CARD_H
 
+#include <stdint.h>
+
+#define GOPC_COLOR_BLACK 0
+#define GOPC_COLOR_RED 1
+
+#define GOPC_SUIT_SPADE 0
+#define GOPC_SUIT_HEART 1
+#define GOPC_SUIT_CLUB 2
+#define GOPC_SUIT_DIAMOND 3
+#define GOPC_SUIT_COUNT 4
+
+#define GOPC_RANK_A 1
+#define GOPC_RANK_2 2
+#define GOPC_RANK_3 3
+#define GOPC_RANK_4 4
+#define GOPC_RANK_5 5
+#define GOPC_RANK_6 6
+#define GOPC_RANK_7 7
+#define GOPC_RANK_8 8
+#define GOPC_RANK_9 9
+#define GOPC_RANK_10 10
+#define GOPC_RANK_J 11
+#define GOPC_RANK_Q 12
+#define GOPC_RANK_K 13
+
 #define GOPC_CARD_SPADE_A 0
 #define GOPC_CARD_HEART_A 1
 #define GOPC_CARD_CLUB_A 2
@@ -55,5 +80,23 @@
 #define GOPC_CARD_DIAMOND_K 51
 #define GOPC_CARD_JOKER 52
 #define GOPC_CARD_EXTRA_JOKER 53
+
+/* Standard cards only (IDs 0-51): black = 0, red = 1. */
+static inline uint8_t gopc_card_color(uint8_t id)
+{
+    return id & 1u;
+}
+
+/* Spades = 0, hearts = 1, clubs = 2, diamonds = 3. */
+static inline uint8_t gopc_card_suit(uint8_t id)
+{
+    return id & 3u;
+}
+
+/* Ace = 1 through king = 13. */
+static inline uint8_t gopc_card_rank(uint8_t id)
+{
+    return (id >> 2) + 1u;
+}
 
 #endif
