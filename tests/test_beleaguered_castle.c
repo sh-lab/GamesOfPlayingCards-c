@@ -1,15 +1,17 @@
 #include "check.h"
+#include "gopc/card.h"
 #include "gopc/beleaguered_castle.h"
 #include <string.h>
 
 int main(void)
 {
-    uint8_t deck[52], id = 255;
+    uint8_t deck[52], id = GOPC_CARD_INVALID;
     for (uint8_t i = 0; i < 52; ++i)
         deck[i] = (i + 19) % 52; /* Aces in the middle must not disturb deal order. */
     gopc_state s;
     CHECK(beleaguered_castle_deal(deck, 52, GOPC_RULE_BELEAGUERED_CASTLE_STANDARD, &s));
-    CHECK(s.rule == GOPC_RULE_BELEAGUERED_CASTLE_STANDARD && s.position[52] == 255 && s.position[53] == 255);
+    CHECK(s.rule == GOPC_RULE_BELEAGUERED_CASTLE_STANDARD);
+    CHECK(s.position[52] == GOPC_POSITION_OUTSIDE && s.position[53] == GOPC_POSITION_OUTSIDE);
     beleaguered_castle_position p = {.kind = GOPC_BELEAGUERED_CASTLE_FOUNDATION, .column = 2, .index = 7, .suit = 1};
     CHECK(!beleaguered_castle_get_position(NULL, 0, &p) && !beleaguered_castle_get_position(&s, 0, NULL));
     CHECK(!beleaguered_castle_get_position(&s, 53, &p) && !beleaguered_castle_get_position(&s, 54, &p));

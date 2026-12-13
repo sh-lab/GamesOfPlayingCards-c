@@ -10,7 +10,8 @@ int main(void)
     gopc_state s;
     for (uint8_t rule = 1; rule <= 4; ++rule) {
         CHECK(klondike_deal(deck, 52, rule, &s));
-        CHECK(s.rule == rule && s.position[52] == 255 && s.position[53] == 255);
+        CHECK(s.rule == rule);
+        CHECK(s.position[52] == GOPC_POSITION_OUTSIDE && s.position[53] == GOPC_POSITION_OUTSIDE);
         CHECK(klondike_stock_count(&s) == 24);
         CHECK(!klondike_waste_top(&s, &id));
         for (uint8_t suit = 0; suit < 4; ++suit)

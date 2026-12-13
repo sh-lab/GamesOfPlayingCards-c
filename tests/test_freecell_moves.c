@@ -1,4 +1,5 @@
 #include "check.h"
+#include "gopc/card.h"
 #include "gopc/freecell.h"
 #include <string.h>
 
@@ -7,13 +8,13 @@ static gopc_state run_board(const uint8_t *run, uint8_t length, uint8_t cells)
 {
     gopc_state s;
     s.rule = GOPC_RULE_FREECELL_STANDARD;
-    memset(s.position, 255, sizeof s.position);
+    memset(s.position, GOPC_POSITION_OUTSIDE, sizeof s.position);
     for (uint8_t i = 0; i < length; ++i)
         s.position[run[i]] = 8 * i;
     s.position[29] = 1; /* red eight */
     uint8_t filled = 0, others = 0;
     for (uint8_t id = 0; id < 52; ++id) {
-        if (s.position[id] != 255)
+        if (s.position[id] != GOPC_POSITION_OUTSIDE)
             continue;
         if (filled < cells)
             s.position[id] = 0xA0 + filled++;
@@ -79,7 +80,7 @@ int main(void)
     gopc_state original = s;
     CHECK(!freecell_can_move_to_tableau(&s, 20, 2));
     CHECK(!freecell_can_move_to_tableau(&s, 20, 8));
-    CHECK(!freecell_can_move_to_tableau(&s, 255, 0));
+    CHECK(!freecell_can_move_to_tableau(&s, GOPC_CARD_INVALID, 0));
     CHECK(!freecell_can_move_to_cell(&s, 52));
     CHECK(!freecell_can_move_to_cell(&s, 19));
     CHECK(!freecell_can_move_to_foundation(&s, 0));

@@ -1,4 +1,5 @@
 #include "check.h"
+#include "gopc/card.h"
 #include "gopc/canfield.h"
 #include <string.h>
 
@@ -17,18 +18,19 @@ static void check_position(const gopc_state *s, uint8_t id, canfield_position_ki
 static void check_deal_and_draw(uint8_t *deck)
 {
     gopc_state s;
-    uint8_t id = 255;
+    uint8_t id = GOPC_CARD_INVALID;
     CHECK(canfield_deal(deck, 52, GOPC_RULE_CANFIELD_STANDARD, &s));
     check_position(&s, 8, GOPC_CANFIELD_RESERVE, 0, 8, 0);
     check_position(&s, 13, GOPC_CANFIELD_FOUNDATION, 0, 0, 1);
     check_position(&s, 51, GOPC_CANFIELD_STOCK, 0, 33, 0);
     canfield_position p = {GOPC_CANFIELD_TABLEAU, 3, 5, 1};
     CHECK(!canfield_get_position(NULL, 0, &p) && !canfield_get_position(&s, 0, NULL));
-    CHECK(!canfield_get_position(&s, 53, &p) && !canfield_get_position(&s, 255, &p));
+    CHECK(!canfield_get_position(&s, 53, &p) && !canfield_get_position(&s, GOPC_CARD_INVALID, &p));
     CHECK(p.kind == GOPC_CANFIELD_TABLEAU && p.column == 3 && p.index == 5 && p.suit == 1);
-    CHECK(s.position[52] == 255 && s.position[53] == 255 && canfield_foundation_base_rank(&s) == 4);
+    CHECK(s.position[52] == GOPC_POSITION_OUTSIDE && s.position[53] == GOPC_POSITION_OUTSIDE);
+    CHECK(canfield_foundation_base_rank(&s) == 4);
     CHECK(canfield_stock_count(&s) == 34 && canfield_reserve_count(&s) == 13 && !canfield_waste_count(&s));
-    CHECK(!canfield_waste_top(&s, &id) && id == 255 && !canfield_can_redeal(&s));
+    CHECK(!canfield_waste_top(&s, &id) && id == GOPC_CARD_INVALID && !canfield_can_redeal(&s));
     CHECK(canfield_reserve_top(&s, &id) && id == 12 && !canfield_reserve_top(&s, NULL));
     CHECK(canfield_foundation_top(&s, 1, &id) && id == 13);
     CHECK(!canfield_foundation_top(&s, 0, &id) && !canfield_foundation_top(&s, 4, &id) && id == 13);
@@ -46,7 +48,8 @@ static void check_deal_and_draw(uint8_t *deck)
     deck[51] = 51;
     CHECK(memcmp(&s, &before, sizeof s) == 0);
     CHECK(canfield_can_move_to_foundation(&s, 12) && canfield_can_move_to_foundation(&s, 14));
-    CHECK(!canfield_can_move_to_foundation(&s, 11) && !canfield_can_move_to_foundation(&s, 255));
+    CHECK(!canfield_can_move_to_foundation(&s, 11));
+    CHECK(!canfield_can_move_to_foundation(&s, GOPC_CARD_INVALID));
     CHECK(!canfield_can_move_to_tableau(&s, 13, 0) && !canfield_can_move_to_tableau(&s, 14, 4));
     CHECK(canfield_can_move_to_tableau(&s, 12, 3) && !canfield_can_move_to_tableau(&s, 12, 2));
     gopc_state next = canfield_do_move_to_tableau(&s, 12, 3);
@@ -113,7 +116,7 @@ static void check_tableau(uint8_t *deck)
 static void check_redeal_lookahead(void)
 {
     gopc_state s;
-    memset(&s, 255, sizeof s);
+    memset(s.position, GOPC_POSITION_OUTSIDE, sizeof s.position);
     s.rule = GOPC_RULE_CANFIELD_STANDARD;
     for (uint8_t i = 0; i < 36; ++i)
         s.position[i] = i == 0 ? 0xc0 : 0xc1; /* All suits A to 9. */
@@ -147,7 +150,7 @@ static void check_wrap_and_win(void)
     gopc_state s;
     memset(s.position, 0xc1, 52);
     s.rule = GOPC_RULE_CANFIELD_STANDARD;
-    s.position[52] = s.position[53] = 255;
+    s.position[52] = s.position[53] = GOPC_POSITION_OUTSIDE;
     s.position[5] = 0xc0; /* Base rank 2: ace completes the foundation. */
     s.position[0] = 0x90;
     uint8_t id;

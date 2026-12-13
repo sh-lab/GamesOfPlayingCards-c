@@ -20,14 +20,14 @@ static void check_deal(uint8_t *deck)
             }
         }
         for (uint8_t i = size; i < 54; ++i) {
-            CHECK(s.position[i] == 0xFF);
+            CHECK(s.position[i] == GOPC_POSITION_OUTSIDE);
             CHECK(!golf_get_position(&s, i, &pos));
         }
         CHECK(!golf_get_position(NULL, 0, &pos) && !golf_get_position(&s, 54, &pos));
         CHECK(!golf_get_position(&s, 0, NULL));
         CHECK(pos.kind == GOPC_GOLF_TABLEAU && pos.column == 6 && pos.index == 4);
         CHECK(golf_tableau_count(&s, 7) == 0);
-        CHECK(!golf_tableau_card_at(&s, 7, 0, &id) && !golf_tableau_card_at(&s, 0, 255, &id));
+        CHECK(!golf_tableau_card_at(&s, 7, 0, &id) && !golf_tableau_card_at(&s, 0, UINT8_MAX, &id));
         CHECK(!golf_tableau_card_at(&s, 0, 0, NULL) && !golf_hand_top(&s, NULL) && id == 35);
         CHECK(golf_stock_count(&s) == size - 36 && golf_can_draw(&s));
         gopc_state next = golf_do_draw(&s);
@@ -86,7 +86,7 @@ static void check_moves(uint8_t *deck)
 static void check_outcomes(void)
 {
     gopc_state s;
-    memset(&s, 255, sizeof s);
+    memset(s.position, GOPC_POSITION_OUTSIDE, sizeof s.position);
     s.rule = GOPC_RULE_GOLF_NO_LOOP;
     for (uint8_t i = 0; i < 51; ++i)
         s.position[i] = 0x50 + i;

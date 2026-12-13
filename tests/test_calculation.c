@@ -1,4 +1,5 @@
 #include "check.h"
+#include "gopc/card.h"
 #include "gopc/calculation.h"
 #include <string.h>
 
@@ -27,7 +28,7 @@ static void check_deal_and_blocked_column(void)
     CHECK(!calculation_get_position(NULL, 0, &p) && !calculation_get_position(&s, 0, NULL));
     CHECK(!calculation_get_position(&s, 52, &p) && !calculation_get_position(&s, 54, &p));
     CHECK(p.kind == GOPC_CALCULATION_TABLEAU && p.column == 3 && p.index == 5);
-    CHECK(s.position[52] == 255 && s.position[53] == 255);
+    CHECK(s.position[52] == GOPC_POSITION_OUTSIDE && s.position[53] == GOPC_POSITION_OUTSIDE);
     for (uint8_t col = 0; col < 4; ++col) {
         CHECK(calculation_foundation_top(&s, col, &id) && id == 4 * col);
         CHECK(calculation_next_rank(&s, col, &rank) && rank == 2 * (col + 1));
@@ -40,7 +41,7 @@ static void check_deal_and_blocked_column(void)
     CHECK(!calculation_can_move_to_foundation(&s, 1, 0));
     CHECK(!calculation_can_move_to_tableau(&s, 51, 0));
     CHECK(!calculation_can_move_to_tableau(&s, 1, 4));
-    CHECK(!calculation_can_move_to_foundation(&s, 255, 0));
+    CHECK(!calculation_can_move_to_foundation(&s, GOPC_CARD_INVALID, 0));
     gopc_state before = s;
     CHECK(!calculation_deal(NULL, 52, s.rule, &s) && !calculation_deal(deck, 52, s.rule, NULL));
     CHECK(!calculation_deal(deck, 53, s.rule, &s) && !calculation_deal(deck, 52, 0, &s));
@@ -66,7 +67,7 @@ static void check_deal_and_blocked_column(void)
     CHECK(calculation_tableau_card_at(&s, 3, 47, &id) && id == 2);
     check_position(&s, id, GOPC_CALCULATION_TABLEAU, 3, 47);
     CHECK(!calculation_tableau_card_at(&s, 3, 48, &id) && !calculation_tableau_card_at(&s, 4, 0, &id));
-    CHECK(!calculation_tableau_card_at(&s, 3, 255, &id) && id == 2);
+    CHECK(!calculation_tableau_card_at(&s, 3, UINT8_MAX, &id) && id == 2);
     CHECK(!calculation_can_move_to_foundation(&s, 5, 0));
     CHECK(!calculation_can_draw(&s) && calculation_is_lost(&s) && !calculation_is_won(&s));
 }

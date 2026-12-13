@@ -4,6 +4,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* Position of a card excluded from the deck for this game. */
+#define GOPC_POSITION_OUTSIDE 0xFF
+
 typedef struct gopc_state {
     uint8_t position[54];
     uint8_t rule;

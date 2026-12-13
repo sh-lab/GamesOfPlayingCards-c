@@ -4,7 +4,7 @@
 
 enum {
     CARDS = 52, COLUMNS = 7, BOTTOM = 0x40, FOUNDATION = 0x50,
-    FACE_DOWN = 0x80, LINK_MASK = 0x7F, OUTSIDE = 0xFF
+    FACE_DOWN = 0x80, LINK_MASK = 0x7F
 };
 
 bool yukon_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *out_state)
@@ -12,7 +12,7 @@ bool yukon_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *out
     if (!deck || !out_state || count != CARDS || rule != GOPC_RULE_YUKON_STANDARD)
         return false;
     gopc_state result;
-    memset(result.position, OUTSIDE, sizeof result.position);
+    memset(result.position, GOPC_POSITION_OUTSIDE, sizeof result.position);
     result.rule = rule;
     size_t i = 0;
     for (uint8_t col = 0; col < COLUMNS; ++col) {
@@ -20,7 +20,7 @@ bool yukon_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *out
         uint8_t height = col == 0 ? 1 : col + 5;
         for (uint8_t d = 0; d < height; ++d) {
             uint8_t id = deck[i++];
-            if (id >= CARDS || result.position[id] != OUTSIDE)
+            if (id >= CARDS || result.position[id] != GOPC_POSITION_OUTSIDE)
                 return false;
             result.position[id] = link | (d < col ? FACE_DOWN : 0);
             link = id;
@@ -35,7 +35,7 @@ static uint8_t child(const gopc_state *s, uint8_t link)
     for (uint8_t id = 0; id < CARDS; ++id)
         if ((s->position[id] & LINK_MASK) == link)
             return id;
-    return OUTSIDE;
+    return GOPC_CARD_INVALID;
 }
 
 static uint8_t column_of(const gopc_state *s, uint8_t id, uint8_t *out_index)
@@ -53,7 +53,7 @@ static uint8_t column_of(const gopc_state *s, uint8_t id, uint8_t *out_index)
 
 bool yukon_get_position(const gopc_state *s, uint8_t id, yukon_position *out)
 {
-    if (!s || !out || id >= CARDS || s->position[id] == OUTSIDE)
+    if (!s || !out || id >= CARDS || s->position[id] == GOPC_POSITION_OUTSIDE)
         return false;
     if (s->position[id] == FOUNDATION) {
         *out = (yukon_position){.kind = GOPC_YUKON_FOUNDATION, .suit = gopc_card_suit(id),
@@ -71,7 +71,7 @@ bool yukon_get_position(const gopc_state *s, uint8_t id, yukon_position *out)
 static uint8_t destination_link(const gopc_state *s, uint8_t column)
 {
     uint8_t link = BOTTOM + column;
-    for (uint8_t id; (id = child(s, link)) != OUTSIDE;)
+    for (uint8_t id; (id = child(s, link)) != GOPC_CARD_INVALID;)
         link = id;
     return link;
 }
@@ -80,7 +80,7 @@ uint8_t yukon_tableau_count(const gopc_state *s, uint8_t column)
 {
     uint8_t n = 0;
     if (column < COLUMNS)
-        for (uint8_t id = child(s, BOTTOM + column); id != OUTSIDE; id = child(s, id))
+        for (uint8_t id = child(s, BOTTOM + column); id != GOPC_CARD_INVALID; id = child(s, id))
             ++n;
     return n;
 }
@@ -91,11 +91,11 @@ bool yukon_tableau_card_at(const gopc_state *s, uint8_t column, uint8_t index,
     if (column >= COLUMNS || !out_id || !out_face_up)
         return false;
     uint8_t id = child(s, BOTTOM + column);
-    while (id != OUTSIDE && index > 0) {
+    while (id != GOPC_CARD_INVALID && index > 0) {
         id = child(s, id);
         --index;
     }
-    if (id == OUTSIDE)
+    if (id == GOPC_CARD_INVALID)
         return false;
     *out_id = id;
     *out_face_up = !(s->position[id] & FACE_DOWN);
@@ -116,7 +116,7 @@ bool yukon_foundation_top(const gopc_state *s, uint8_t suit, uint8_t *out_id)
 
 bool yukon_can_open(const gopc_state *s, uint8_t id)
 {
-    return id < CARDS && (s->position[id] & FACE_DOWN) && child(s, id) == OUTSIDE;
+    return id < CARDS && (s->position[id] & FACE_DOWN) && child(s, id) == GOPC_CARD_INVALID;
 }
 
 gopc_state yukon_do_open(const gopc_state *s, uint8_t id)
@@ -128,7 +128,7 @@ gopc_state yukon_do_open(const gopc_state *s, uint8_t id)
 
 bool yukon_can_move_to_foundation(const gopc_state *s, uint8_t id)
 {
-    return id < CARDS && s->position[id] < FOUNDATION && child(s, id) == OUTSIDE &&
+    return id < CARDS && s->position[id] < FOUNDATION && child(s, id) == GOPC_CARD_INVALID &&
            (gopc_card_rank(id) == GOPC_RANK_A || s->position[id - GOPC_SUIT_COUNT] == FOUNDATION);
 }
 

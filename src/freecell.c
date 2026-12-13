@@ -4,7 +4,7 @@
 
 enum {
     CARDS = 52, COLUMNS = 8, CELLS = 4, MAX_HEIGHT = 19,
-    CELL = 0xA0, FOUNDATION = 0xB0, OUTSIDE = 0xFF
+    CELL = 0xA0, FOUNDATION = 0xB0
 };
 
 static uint8_t card_at(const gopc_state *s, uint8_t pos)
@@ -12,7 +12,7 @@ static uint8_t card_at(const gopc_state *s, uint8_t pos)
     for (uint8_t id = 0; id < CARDS; ++id)
         if (s->position[id] == pos)
             return id;
-    return OUTSIDE;
+    return GOPC_CARD_INVALID;
 }
 
 bool freecell_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *out_state)
@@ -20,13 +20,13 @@ bool freecell_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *
     if (!deck || !out_state || count != CARDS || rule != GOPC_RULE_FREECELL_STANDARD)
         return false;
     gopc_state result;
-    memset(result.position, OUTSIDE, sizeof result.position);
+    memset(result.position, GOPC_POSITION_OUTSIDE, sizeof result.position);
     result.rule = rule;
     size_t i = 0;
     for (uint8_t col = 0; col < COLUMNS; ++col) {
         for (uint8_t depth = 0; depth < (col < 4 ? 7 : 6); ++depth) {
             uint8_t id = deck[i++];
-            if (id >= CARDS || result.position[id] != OUTSIDE)
+            if (id >= CARDS || result.position[id] != GOPC_POSITION_OUTSIDE)
                 return false;
             result.position[id] = depth * COLUMNS + col;
         }
@@ -37,7 +37,7 @@ bool freecell_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *
 
 bool freecell_get_position(const gopc_state *s, uint8_t id, freecell_position *out)
 {
-    if (!s || !out || id >= CARDS || s->position[id] == OUTSIDE)
+    if (!s || !out || id >= CARDS || s->position[id] == GOPC_POSITION_OUTSIDE)
         return false;
     uint8_t pos = s->position[id];
     if (pos == FOUNDATION)
@@ -66,7 +66,7 @@ uint8_t freecell_tableau_count(const gopc_state *s, uint8_t column)
 static bool read_card(const gopc_state *s, uint8_t pos, uint8_t *out_id)
 {
     uint8_t id = card_at(s, pos);
-    if (!out_id || id == OUTSIDE)
+    if (!out_id || id == GOPC_CARD_INVALID)
         return false;
     *out_id = id;
     return true;
@@ -96,20 +96,21 @@ bool freecell_foundation_top(const gopc_state *s, uint8_t suit, uint8_t *out_id)
 
 static bool exposed_tableau(const gopc_state *s, uint8_t pos)
 {
-    return pos < CELL && card_at(s, pos + COLUMNS) == OUTSIDE;
+    return pos < CELL && card_at(s, pos + COLUMNS) == GOPC_CARD_INVALID;
 }
 
 static uint8_t first_empty_cell(const gopc_state *s)
 {
     for (uint8_t pos = CELL; pos < CELL + CELLS; ++pos)
-        if (card_at(s, pos) == OUTSIDE)
+        if (card_at(s, pos) == GOPC_CARD_INVALID)
             return pos;
-    return OUTSIDE;
+    return GOPC_POSITION_OUTSIDE;
 }
 
 bool freecell_can_move_to_cell(const gopc_state *s, uint8_t id)
 {
-    return id < CARDS && exposed_tableau(s, s->position[id]) && first_empty_cell(s) != OUTSIDE;
+    return id < CARDS && exposed_tableau(s, s->position[id]) &&
+           first_empty_cell(s) != GOPC_POSITION_OUTSIDE;
 }
 
 gopc_state freecell_do_move_to_cell(const gopc_state *s, uint8_t id)
@@ -145,10 +146,10 @@ static unsigned move_limit(const gopc_state *s, uint8_t dest)
 {
     unsigned limit = 1;
     for (uint8_t cell = 0; cell < CELLS; ++cell)
-        if (card_at(s, CELL + cell) == OUTSIDE)
+        if (card_at(s, CELL + cell) == GOPC_CARD_INVALID)
             ++limit;
     for (uint8_t col = 0; col < COLUMNS; ++col)
-        if (col != dest && card_at(s, col) == OUTSIDE)
+        if (col != dest && card_at(s, col) == GOPC_CARD_INVALID)
             limit *= 2;
     return limit;
 }
@@ -167,7 +168,7 @@ bool freecell_can_move_to_tableau(const gopc_state *s, uint8_t id, uint8_t dest)
         return true;
 
     unsigned length = 1;
-    for (uint8_t above; (above = card_at(s, pos + COLUMNS)) != OUTSIDE; pos += COLUMNS) {
+    for (uint8_t above; (above = card_at(s, pos + COLUMNS)) != GOPC_CARD_INVALID; pos += COLUMNS) {
         if (!can_stack(above, id))
             return false;
         id = above;

@@ -2,19 +2,19 @@
 #include "gopc/card.h"
 #include <string.h>
 
-enum { CARDS = 52, COLUMNS = 8, MAX_HEIGHT = 17, FOUNDATION = 0xB0, OUTSIDE = 0xFF };
+enum { CARDS = 52, COLUMNS = 8, MAX_HEIGHT = 17, FOUNDATION = 0xB0 };
 
 bool beleaguered_castle_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *out_state)
 {
     if (!deck || !out_state || count != CARDS || rule != GOPC_RULE_BELEAGUERED_CASTLE_STANDARD)
         return false;
     gopc_state result;
-    memset(result.position, OUTSIDE, sizeof result.position);
+    memset(result.position, GOPC_POSITION_OUTSIDE, sizeof result.position);
     result.rule = rule;
     uint8_t n = 0;
     for (size_t i = 0; i < count; ++i) {
         uint8_t id = deck[i];
-        if (id >= CARDS || result.position[id] != OUTSIDE)
+        if (id >= CARDS || result.position[id] != GOPC_POSITION_OUTSIDE)
             return false;
         if (gopc_card_rank(id) == GOPC_RANK_A)
             result.position[id] = FOUNDATION;
@@ -32,12 +32,12 @@ static uint8_t card_at(const gopc_state *s, uint8_t pos)
     for (uint8_t id = 0; id < CARDS; ++id)
         if (s->position[id] == pos)
             return id;
-    return OUTSIDE;
+    return GOPC_CARD_INVALID;
 }
 
 bool beleaguered_castle_get_position(const gopc_state *s, uint8_t id, beleaguered_castle_position *out)
 {
-    if (!s || !out || id >= CARDS || s->position[id] == OUTSIDE)
+    if (!s || !out || id >= CARDS || s->position[id] == GOPC_POSITION_OUTSIDE)
         return false;
     uint8_t pos = s->position[id];
     if (pos == FOUNDATION)
@@ -67,7 +67,7 @@ bool beleaguered_castle_tableau_card_at(const gopc_state *s, uint8_t column, uin
     if (column >= COLUMNS || index >= MAX_HEIGHT || !out_id)
         return false;
     uint8_t id = card_at(s, index * COLUMNS + column);
-    if (id == OUTSIDE)
+    if (id == GOPC_CARD_INVALID)
         return false;
     *out_id = id;
     return true;
@@ -88,7 +88,7 @@ bool beleaguered_castle_foundation_top(const gopc_state *s, uint8_t suit, uint8_
 static bool exposed(const gopc_state *s, uint8_t id)
 {
     return id < CARDS && s->position[id] < FOUNDATION &&
-           card_at(s, s->position[id] + COLUMNS) == OUTSIDE;
+           card_at(s, s->position[id] + COLUMNS) == GOPC_CARD_INVALID;
 }
 
 bool beleaguered_castle_can_move_to_foundation(const gopc_state *s, uint8_t id)

@@ -1,5 +1,9 @@
 #include "check.h"
 #include "gopc/card.h"
+#include "gopc/state.h"
+
+_Static_assert(GOPC_CARD_INVALID == 0xFF, "unexpected invalid card ID");
+_Static_assert(GOPC_POSITION_OUTSIDE == 0xFF, "unexpected outside position");
 
 int main(void)
 {

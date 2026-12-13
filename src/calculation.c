@@ -4,7 +4,7 @@
 
 enum {
     CARDS = 52, COLUMNS = 4, TABLEAU_CAPACITY = 48,
-    STOCK = 0xc0, WASTE = 0xf0, FOUNDATION = 0xf4, OUTSIDE = 0xff
+    STOCK = 0xc0, WASTE = 0xf0, FOUNDATION = 0xf4
 };
 
 static uint8_t card_at(const gopc_state *s, uint8_t pos)
@@ -12,7 +12,7 @@ static uint8_t card_at(const gopc_state *s, uint8_t pos)
     for (uint8_t id = 0; id < CARDS; ++id)
         if (s->position[id] == pos)
             return id;
-    return OUTSIDE;
+    return GOPC_CARD_INVALID;
 }
 
 bool calculation_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *out_state)
@@ -20,13 +20,13 @@ bool calculation_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_stat
     if (!deck || !out_state || count != CARDS || rule != GOPC_RULE_CALCULATION_STANDARD)
         return false;
     gopc_state s;
-    memset(s.position, OUTSIDE, sizeof s.position);
+    memset(s.position, GOPC_POSITION_OUTSIDE, sizeof s.position);
     s.rule = rule;
     bool seeded[COLUMNS] = {false};
     uint8_t remaining = 0;
     for (uint8_t i = 0; i < count; ++i) {
         uint8_t id = deck[i];
-        if (id >= CARDS || s.position[id] != OUTSIDE)
+        if (id >= CARDS || s.position[id] != GOPC_POSITION_OUTSIDE)
             return false;
         uint8_t column = gopc_card_rank(id) - 1;
         if (column < COLUMNS && !seeded[column]) {
@@ -53,7 +53,7 @@ uint8_t calculation_stock_count(const gopc_state *s)
 static bool read_at(const gopc_state *s, uint8_t pos, uint8_t *out_id)
 {
     uint8_t id = card_at(s, pos);
-    if (!out_id || id == OUTSIDE)
+    if (!out_id || id == GOPC_CARD_INVALID)
         return false;
     *out_id = id;
     return true;
@@ -153,7 +153,7 @@ bool calculation_next_rank(const gopc_state *s, uint8_t column, uint8_t *out_ran
 
 bool calculation_can_draw(const gopc_state *s)
 {
-    return card_at(s, WASTE) == OUTSIDE && card_at(s, STOCK) != OUTSIDE;
+    return card_at(s, WASTE) == GOPC_CARD_INVALID && card_at(s, STOCK) != GOPC_CARD_INVALID;
 }
 
 gopc_state calculation_do_draw(const gopc_state *s)
@@ -182,7 +182,7 @@ bool calculation_can_move_to_foundation(const gopc_state *s, uint8_t id, uint8_t
         return false;
     uint8_t pos = s->position[id];
     return pos == WASTE || (pos < STOCK &&
-           (pos + COLUMNS >= STOCK || card_at(s, pos + COLUMNS) == OUTSIDE));
+           (pos + COLUMNS >= STOCK || card_at(s, pos + COLUMNS) == GOPC_CARD_INVALID));
 }
 
 gopc_state calculation_do_move_to_foundation(const gopc_state *s, uint8_t id, uint8_t column)
@@ -202,7 +202,8 @@ bool calculation_is_won(const gopc_state *s)
 
 bool calculation_is_lost(const gopc_state *s)
 {
-    if (card_at(s, STOCK) != OUTSIDE || card_at(s, WASTE) != OUTSIDE || calculation_is_won(s))
+    if (card_at(s, STOCK) != GOPC_CARD_INVALID || card_at(s, WASTE) != GOPC_CARD_INVALID ||
+        calculation_is_won(s))
         return false;
     for (uint8_t col = 0; col < COLUMNS; ++col) {
         uint8_t n = calculation_tableau_count(s, col), id;

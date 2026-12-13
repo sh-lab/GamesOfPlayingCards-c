@@ -8,8 +8,8 @@
 
 | インクルード名 | 公開する型・定数・関数 |
 | --- | --- |
-| `gopc/card.h` | 全54枚の[カードID定数](#カードidの公開定数) |
-| `gopc/state.h` | ゲーム共通の局面型 `gopc_state` |
+| `gopc/card.h` | 全54枚の[カードID定数](#カードidの公開定数)と無効なカードID `GOPC_CARD_INVALID` |
+| `gopc/state.h` | ゲーム共通の局面型 `gopc_state` とゲーム外の位置 `GOPC_POSITION_OUTSIDE` |
 | `gopc/shuffle.h` | 乱数関数型 `gopc_random_below` と、ジョーカーの枚数別のシャッフル関数 |
 | `gopc/klondike.h` | クロンダイクの[ルールID](klondike.md#ルールid)、配札、局面の参照、合法手の判定と適用、勝敗判定の関数 |
 | `gopc/freecell.h` | フリーセルのルールID、配札、局面の参照、合法手の判定と適用、勝敗判定の関数 |
@@ -30,6 +30,15 @@ typedef struct gopc_state {
 ```
 
 先頭の54バイトを `state.position[card_id]` で参照し、そのカードの位置を得る。位置の値はゲームごとの定義に従う。末尾の1バイト（オフセット54）は `state.rule` で参照し、ゲームと適用するルールを識別する。
+
+### ゲーム外の位置と無効なカードID
+
+| 定数 | 値 | 用途 |
+| --- | --- | --- |
+| `GOPC_POSITION_OUTSIDE` | `0xFF` | 配札に使わない札の `position[card_id]` に格納する。例えばフリーセルのジョーカー2枚が該当する。 |
+| `GOPC_CARD_INVALID` | `0xFF` | カードIDを返す内部検索で札が見つからない場合などに使う。`position` の添字には使えない。 |
+
+プレイ中に取り除いた札には各ゲームの除去済みの位置を使う。カードIDを出力引数で返す公開関数は、取得に失敗すると `false` を返し、出力先を変更しない。
 
 ## 局面の有効性
 
@@ -53,7 +62,7 @@ bool freecell_get_position(const gopc_state *state, uint8_t card_id,
 ### 戻り値
 
 - 配札に使った札であれば、位置を書き込んで `true` を返す。プレイ中に取り除いた札も成功とし、そのゲームの除去済みを表す定数を `kind` に設定する。
-- カードIDが54以上の場合、ゲーム外の札（位置が `0xFF`）を指定した場合、または `state` か `out_position` が `NULL` の場合は `false` を返す。失敗時は出力先を変更しない。
+- カードIDが54以上の場合、ゲーム外の札（位置が `GOPC_POSITION_OUTSIDE`）を指定した場合、または `state` か `out_position` が `NULL` の場合は `false` を返す。失敗時は出力先を変更しない。
 - `state` が指す局面は対象ゲームの有効な局面を前提とする。札を動かせるかどうかは引き続き `can` で判定する。
 
 ### 位置構造体
@@ -137,7 +146,7 @@ void gopc_shuffle_two_jokers(uint8_t out_deck[54], gopc_random_below random_belo
 各設計書ではヘッダーのファイル名から拡張子を除いた名前を関数の接頭辞に使う。例えば `golf.h` の `draw(state)` は `golf_can_draw(state)` と `golf_do_draw(state)` の組を表す。参照関数と勝敗判定には同じ接頭辞だけを付ける。
 
 - 初期化は `bool <ゲーム名>_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *out_state)` とする。デッキの枚数、カードの種類と重複、ルールID、ポインタを検証し、成功時だけ初期局面を書き込む。
-- `state` は有効な局面を指す `const gopc_state *`。カードID、列、枠、深さ、スートは `uint8_t` で、番号は0から数える。場札の列は左から、列内は底から先端へ数える。使用しないカードの位置は `0xFF` とする。
+- `state` は有効な局面を指す `const gopc_state *`。カードID、列、枠、深さ、スートは `uint8_t` で、番号は0から数える。場札の列は左から、列内は底から先端へ数える。使用しないカードの位置は `GOPC_POSITION_OUTSIDE` とする。
 - `can` は範囲外の指定や違法手に `false` を返す。`do` には同じ引数で `can` が真になる手を渡し、次の `gopc_state` を値で受け取る。移動元はカードIDから求める。山札から引く札は局面から一意に決まるため、`draw` にカードIDは渡さない。
 - 枚数は `uint8_t` で返し、範囲外の列は0枚とする。カードを取得する関数は末尾の `uint8_t *out_id` にIDを書き、`true` を返す。空き、範囲外、出力先が `NULL` の場合は `false` を返し、出力先を変更しない。
 - `is_won(state)` と `is_lost(state)` は `bool` を返す。勝利時は必ず `is_lost` が偽になる。敗北判定は各ゲームに記載した手詰まりの条件に従う。

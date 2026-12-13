@@ -2,7 +2,7 @@
 #include "gopc/card.h"
 #include <string.h>
 
-enum { CARDS = 52, COLUMNS = 10, MAX_HEIGHT = 20, FOUNDATION = 0xD0, OUTSIDE = 0xFF };
+enum { CARDS = 52, COLUMNS = 10, MAX_HEIGHT = 20, FOUNDATION = 0xD0 };
 
 bool simple_simon_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *out_state)
 {
@@ -10,13 +10,13 @@ bool simple_simon_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_sta
     if (!deck || !out_state || count != CARDS || rule != GOPC_RULE_SIMPLE_SIMON_STANDARD)
         return false;
     gopc_state result;
-    memset(result.position, OUTSIDE, sizeof result.position);
+    memset(result.position, GOPC_POSITION_OUTSIDE, sizeof result.position);
     result.rule = rule;
     size_t i = 0;
     for (uint8_t col = 0; col < COLUMNS; ++col)
         for (uint8_t depth = 0; depth < heights[col]; ++depth) {
             uint8_t id = deck[i++];
-            if (id >= CARDS || result.position[id] != OUTSIDE)
+            if (id >= CARDS || result.position[id] != GOPC_POSITION_OUTSIDE)
                 return false;
             result.position[id] = depth * COLUMNS + col;
         }
@@ -26,7 +26,7 @@ bool simple_simon_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_sta
 
 bool simple_simon_get_position(const gopc_state *s, uint8_t id, simple_simon_position *out)
 {
-    if (!s || !out || id >= CARDS || s->position[id] == OUTSIDE)
+    if (!s || !out || id >= CARDS || s->position[id] == GOPC_POSITION_OUTSIDE)
         return false;
     uint8_t pos = s->position[id];
     if (pos == FOUNDATION)

@@ -5,7 +5,7 @@
 enum {
     CARDS = 52, COLUMNS = 4, RESERVE_SIZE = 13, STOCK_SIZE = 34,
     TABLEAU = 0x40, RESERVE = 0x50, STOCK = 0x60, WASTE = 0x90,
-    BASE = 0xc0, FOUNDATION = 0xc1, OUTSIDE = 0xff
+    BASE = 0xc0, FOUNDATION = 0xc1
 };
 
 static uint8_t card_at(const gopc_state *s, uint8_t pos)
@@ -13,7 +13,7 @@ static uint8_t card_at(const gopc_state *s, uint8_t pos)
     for (uint8_t id = 0; id < CARDS; ++id)
         if (s->position[id] == pos)
             return id;
-    return OUTSIDE;
+    return GOPC_CARD_INVALID;
 }
 
 static uint8_t count_range(const gopc_state *s, uint8_t base, uint8_t size)
@@ -30,11 +30,11 @@ bool canfield_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *
     if (!deck || !out_state || count != CARDS || rule != GOPC_RULE_CANFIELD_STANDARD)
         return false;
     gopc_state s;
-    memset(s.position, OUTSIDE, sizeof s.position);
+    memset(s.position, GOPC_POSITION_OUTSIDE, sizeof s.position);
     s.rule = rule;
     for (uint8_t i = 0; i < count; ++i) {
         uint8_t id = deck[i];
-        if (id >= CARDS || s.position[id] != OUTSIDE)
+        if (id >= CARDS || s.position[id] != GOPC_POSITION_OUTSIDE)
             return false;
         if (i < RESERVE_SIZE)
             s.position[id] = RESERVE + i;
@@ -87,7 +87,7 @@ uint8_t canfield_tableau_count(const gopc_state *s, uint8_t column)
     if (column >= COLUMNS)
         return 0;
     uint8_t n = 0;
-    for (uint8_t id = card_at(s, TABLEAU + column); id != OUTSIDE; id = card_at(s, id))
+    for (uint8_t id = card_at(s, TABLEAU + column); id != GOPC_CARD_INVALID; id = card_at(s, id))
         ++n;
     return n;
 }
@@ -97,11 +97,11 @@ bool canfield_tableau_card_at(const gopc_state *s, uint8_t column, uint8_t index
     if (!out_id || column >= COLUMNS)
         return false;
     uint8_t id = card_at(s, TABLEAU + column);
-    while (id != OUTSIDE && index) {
+    while (id != GOPC_CARD_INVALID && index) {
         id = card_at(s, id);
         --index;
     }
-    if (id == OUTSIDE)
+    if (id == GOPC_CARD_INVALID)
         return false;
     *out_id = id;
     return true;
@@ -135,7 +135,7 @@ bool canfield_foundation_top(const gopc_state *s, uint8_t suit, uint8_t *out_id)
 
 bool canfield_can_draw(const gopc_state *s)
 {
-    return card_at(s, STOCK) != OUTSIDE;
+    return card_at(s, STOCK) != GOPC_CARD_INVALID;
 }
 
 gopc_state canfield_do_draw(const gopc_state *s)
@@ -149,7 +149,7 @@ gopc_state canfield_do_draw(const gopc_state *s)
 
 bool canfield_can_redeal(const gopc_state *s)
 {
-    return !canfield_can_draw(s) && card_at(s, WASTE) != OUTSIDE;
+    return !canfield_can_draw(s) && card_at(s, WASTE) != GOPC_CARD_INVALID;
 }
 
 gopc_state canfield_do_redeal(const gopc_state *s)
@@ -167,7 +167,7 @@ gopc_state canfield_do_redeal(const gopc_state *s)
 static bool pile_tip(const gopc_state *s, uint8_t pos)
 {
     return ((pos >= RESERVE && pos < RESERVE + RESERVE_SIZE) ||
-            (pos >= WASTE && pos < WASTE + STOCK_SIZE)) && card_at(s, pos + 1) == OUTSIDE;
+            (pos >= WASTE && pos < WASTE + STOCK_SIZE)) && card_at(s, pos + 1) == GOPC_CARD_INVALID;
 }
 
 static bool tableau_bottom(uint8_t pos)
@@ -213,7 +213,8 @@ bool canfield_can_move_to_foundation(const gopc_state *s, uint8_t id)
     if (id >= CARDS)
         return false;
     uint8_t pos = s->position[id];
-    if (!pile_tip(s, pos) && !((pos < CARDS || tableau_bottom(pos)) && card_at(s, id) == OUTSIDE))
+    if (!pile_tip(s, pos) &&
+        !((pos < CARDS || tableau_bottom(pos)) && card_at(s, id) == GOPC_CARD_INVALID))
         return false;
     uint8_t n = foundation_count(s, gopc_card_suit(id));
     return n < 13 && gopc_card_rank(id) == (canfield_foundation_base_rank(s) - 1 + n) % 13 + 1;
@@ -223,7 +224,7 @@ static void refill(gopc_state *s)
 {
     uint8_t n = canfield_reserve_count(s);
     for (uint8_t col = 0; col < COLUMNS && n; ++col)
-        if (card_at(s, TABLEAU + col) == OUTSIDE)
+        if (card_at(s, TABLEAU + col) == GOPC_CARD_INVALID)
             s->position[card_at(s, RESERVE + --n)] = TABLEAU + col;
 }
 
@@ -245,7 +246,7 @@ static bool stacks(uint8_t upper, uint8_t lower)
 static uint8_t attachment(const gopc_state *s, uint8_t column)
 {
     uint8_t pos = TABLEAU + column;
-    for (uint8_t id = card_at(s, pos); id != OUTSIDE; id = card_at(s, pos))
+    for (uint8_t id = card_at(s, pos); id != GOPC_CARD_INVALID; id = card_at(s, pos))
         pos = id;
     return pos;
 }
@@ -262,7 +263,7 @@ bool canfield_can_move_to_tableau(const gopc_state *s, uint8_t id, uint8_t colum
         if (bottom == TABLEAU + column)
             return false;
         uint8_t lower = id;
-        for (uint8_t upper = card_at(s, lower); upper != OUTSIDE; upper = card_at(s, lower)) {
+        for (uint8_t upper = card_at(s, lower); upper != GOPC_CARD_INVALID; upper = card_at(s, lower)) {
             if (pos != bottom || !stacks(upper, lower))
                 return false;
             lower = upper;

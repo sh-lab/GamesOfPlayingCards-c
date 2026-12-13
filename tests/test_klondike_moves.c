@@ -1,4 +1,5 @@
 #include "check.h"
+#include "gopc/card.h"
 #include "gopc/klondike.h"
 #include <string.h>
 
@@ -55,7 +56,7 @@ int main(void)
     check_position(&s, 26, GOPC_KLONDIKE_TABLEAU, 6, 5, 0, false);
     klondike_position p = {GOPC_KLONDIKE_TABLEAU, 3, 5, 1, true};
     CHECK(!klondike_get_position(NULL, 0, &p) && !klondike_get_position(&s, 0, NULL));
-    CHECK(!klondike_get_position(&s, 52, &p) && !klondike_get_position(&s, 255, &p));
+    CHECK(!klondike_get_position(&s, 52, &p) && !klondike_get_position(&s, GOPC_CARD_INVALID, &p));
     CHECK(p.kind == GOPC_KLONDIKE_TABLEAU && p.column == 3 && p.index == 5 && p.suit == 1 && p.face_up);
     CHECK(!klondike_can_move_to_foundation(&s, 1)); /* hidden ace */
     CHECK(klondike_can_move_to_foundation(&s, 0));
@@ -84,7 +85,7 @@ int main(void)
     CHECK(!klondike_can_move_to_tableau(&s, 0, 0));
     CHECK(!klondike_can_move_to_tableau(&s, 0, 4)); /* wrong rank */
     CHECK(!klondike_can_move_to_tableau(&s, 8, 7));
-    CHECK(!klondike_can_move_to_tableau(&s, 255, 0));
+    CHECK(!klondike_can_move_to_tableau(&s, GOPC_CARD_INVALID, 0));
     CHECK(!klondike_can_move_to_foundation(&s, 52));
     CHECK(klondike_can_move_to_tableau(&s, 0, 2));
     next = klondike_do_move_to_tableau(&s, 0, 2);

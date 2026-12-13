@@ -1,15 +1,17 @@
 #include "check.h"
+#include "gopc/card.h"
 #include "gopc/freecell.h"
 #include <string.h>
 
 int main(void)
 {
-    uint8_t deck[52], id = 255;
+    uint8_t deck[52], id = GOPC_CARD_INVALID;
     for (uint8_t i = 0; i < 52; ++i)
         deck[i] = i;
     gopc_state s;
     CHECK(freecell_deal(deck, 52, GOPC_RULE_FREECELL_STANDARD, &s));
-    CHECK(s.rule == GOPC_RULE_FREECELL_STANDARD && s.position[52] == 255 && s.position[53] == 255);
+    CHECK(s.rule == GOPC_RULE_FREECELL_STANDARD);
+    CHECK(s.position[52] == GOPC_POSITION_OUTSIDE && s.position[53] == GOPC_POSITION_OUTSIDE);
     freecell_position p = {.kind = GOPC_FREECELL_CELL, .column = 5, .index = 7, .cell = 3, .suit = 2};
     CHECK(!freecell_get_position(NULL, 0, &p) && !freecell_get_position(&s, 0, NULL));
     CHECK(!freecell_get_position(&s, 52, &p) && !freecell_get_position(&s, 54, &p));

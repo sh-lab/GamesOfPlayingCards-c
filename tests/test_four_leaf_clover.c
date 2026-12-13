@@ -1,4 +1,5 @@
 #include "check.h"
+#include "gopc/card.h"
 #include "gopc/four_leaf_clover.h"
 #include <string.h>
 
@@ -27,7 +28,7 @@ int main(void)
     mixed.position[20] = 2;
     mixed.position[22] = s.position[20];
     CHECK(!four_leaf_clover_can_remove(&mixed, (uint8_t[]){20, 34}, 2));
-    CHECK(!four_leaf_clover_can_remove(&s, (uint8_t[]){255, 22}, 2));
+    CHECK(!four_leaf_clover_can_remove(&s, (uint8_t[]){GOPC_CARD_INVALID, 22}, 2));
     CHECK(!four_leaf_clover_can_remove(&s, NULL, 2) && !four_leaf_clover_can_remove(&s, pair, 6));
     gopc_state next = four_leaf_clover_do_remove(&s, pair, 2);
     four_leaf_clover_position pos;

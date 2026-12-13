@@ -1,4 +1,5 @@
 #include "check.h"
+#include "gopc/card.h"
 #include "gopc/simple_simon.h"
 #include <string.h>
 
@@ -14,12 +15,13 @@ static void place(uint8_t *deck, uint8_t at, uint8_t id)
 int main(void)
 {
     const uint8_t heights[] = {8, 8, 8, 7, 6, 5, 4, 3, 2, 1};
-    uint8_t deck[52], id = 255;
+    uint8_t deck[52], id = GOPC_CARD_INVALID;
     for (uint8_t i = 0; i < 52; ++i)
         deck[i] = i;
     gopc_state s;
     CHECK(simple_simon_deal(deck, 52, GOPC_RULE_SIMPLE_SIMON_STANDARD, &s));
-    CHECK(s.rule == GOPC_RULE_SIMPLE_SIMON_STANDARD && s.position[52] == 255 && s.position[53] == 255);
+    CHECK(s.rule == GOPC_RULE_SIMPLE_SIMON_STANDARD);
+    CHECK(s.position[52] == GOPC_POSITION_OUTSIDE && s.position[53] == GOPC_POSITION_OUTSIDE);
     uint8_t n = 0;
     simple_simon_position p = {.kind = GOPC_SIMPLE_SIMON_FOUNDATION, .column = 3, .index = 7, .suit = 1};
     CHECK(!simple_simon_get_position(NULL, 0, &p) && !simple_simon_get_position(&s, 0, NULL));

@@ -4,7 +4,7 @@
 
 enum {
     FIELD = 28, STOCK = 0x20, DISCARD = 0x40, HAND = 0x60, JOKER = 0x70,
-    REMOVED = 0x80, OUTSIDE = 0xFF, CARDS = 54
+    REMOVED = 0x80, CARDS = 54
 };
 
 static bool read_card(const gopc_state *s, uint8_t pos, uint8_t *out)
@@ -23,12 +23,12 @@ bool pyramid_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *o
     if (!deck || !out_state || count != CARDS || rule != GOPC_RULE_PYRAMID_STANDARD)
         return false;
     gopc_state s;
-    memset(s.position, OUTSIDE, sizeof s.position);
+    memset(s.position, GOPC_POSITION_OUTSIDE, sizeof s.position);
     s.rule = rule;
     uint8_t n = 0;
     for (size_t i = 0; i < count; ++i) {
         uint8_t id = deck[i];
-        if (id >= CARDS || s.position[id] != OUTSIDE)
+        if (id >= CARDS || s.position[id] != GOPC_POSITION_OUTSIDE)
             return false;
         if (id >= GOPC_CARD_JOKER)
             s.position[id] = JOKER + id - GOPC_CARD_JOKER;

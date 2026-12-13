@@ -18,7 +18,8 @@ int main(void)
         deck[i] = i;
     gopc_state s;
     CHECK(yukon_deal(deck, 52, GOPC_RULE_YUKON_STANDARD, &s));
-    CHECK(s.rule == GOPC_RULE_YUKON_STANDARD && s.position[52] == 255 && s.position[53] == 255);
+    CHECK(s.rule == GOPC_RULE_YUKON_STANDARD);
+    CHECK(s.position[52] == GOPC_POSITION_OUTSIDE && s.position[53] == GOPC_POSITION_OUTSIDE);
     uint8_t n = 0;
     bool up = false;
     yukon_position p = {.kind = GOPC_YUKON_FOUNDATION, .column = 4, .index = 7, .suit = 1, .face_up = true};

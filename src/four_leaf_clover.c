@@ -2,18 +2,19 @@
 #include "gopc/card.h"
 #include <string.h>
 
-enum { CARDS = 48, SLOTS = 16, STOCK = 0x20, REMOVED = 0x50, OUTSIDE = 0xFF };
+enum { CARDS = 48, SLOTS = 16, STOCK = 0x20, REMOVED = 0x50 };
 
 bool four_leaf_clover_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *out_state)
 {
     if (!deck || !out_state || count != CARDS || rule != GOPC_RULE_FOUR_LEAF_CLOVER_STANDARD)
         return false;
     gopc_state s;
-    memset(s.position, OUTSIDE, sizeof s.position);
+    memset(s.position, GOPC_POSITION_OUTSIDE, sizeof s.position);
     s.rule = rule;
     for (size_t i = 0; i < count; ++i) {
         uint8_t id = deck[i];
-        if (id >= GOPC_CARD_JOKER || gopc_card_rank(id) == GOPC_RANK_10 || s.position[id] != OUTSIDE)
+        if (id >= GOPC_CARD_JOKER || gopc_card_rank(id) == GOPC_RANK_10 ||
+            s.position[id] != GOPC_POSITION_OUTSIDE)
             return false;
         s.position[id] = i < SLOTS ? i : STOCK + i - SLOTS;
     }

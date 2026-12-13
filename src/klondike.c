@@ -5,7 +5,7 @@
 enum {
     CARDS = 52, COLUMNS = 7, STOCK_CAPACITY = 24,
     STOCK = 0x00, WASTE = 0x20, HIDDEN = 0x40, FACE_UP = 0x80,
-    FOUNDATION = 0x90, OUTSIDE = 0xff
+    FOUNDATION = 0x90
 };
 
 static uint8_t hidden_base(uint8_t column)
@@ -23,7 +23,7 @@ static uint8_t card_at(const gopc_state *s, uint8_t pos)
     for (uint8_t id = 0; id < CARDS; ++id)
         if (s->position[id] == pos)
             return id;
-    return OUTSIDE;
+    return GOPC_CARD_INVALID;
 }
 
 static uint8_t count_range(const gopc_state *s, uint8_t base, uint8_t span)
@@ -44,12 +44,12 @@ bool klondike_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *
         return false;
 
     gopc_state result;
-    memset(result.position, OUTSIDE, sizeof result.position);
+    memset(result.position, GOPC_POSITION_OUTSIDE, sizeof result.position);
     result.rule = rule;
     uint8_t column = 0, depth = 0;
     for (uint8_t i = 0; i < CARDS; ++i) {
         uint8_t id = deck[i];
-        if (id >= CARDS || result.position[id] != OUTSIDE)
+        if (id >= CARDS || result.position[id] != GOPC_POSITION_OUTSIDE)
             return false;
         if (column == COLUMNS) {
             result.position[id] = STOCK + i - (CARDS - STOCK_CAPACITY);
@@ -160,7 +160,7 @@ bool klondike_foundation_top(const gopc_state *s, uint8_t suit, uint8_t *id)
 
 bool klondike_can_draw(const gopc_state *s)
 {
-    return card_at(s, STOCK) != OUTSIDE;
+    return card_at(s, STOCK) != GOPC_CARD_INVALID;
 }
 
 gopc_state klondike_do_draw(const gopc_state *s)
@@ -179,7 +179,7 @@ bool klondike_can_redeal(const gopc_state *s)
 {
     return (s->rule == GOPC_RULE_KLONDIKE_DRAW1_UNLIMITED_REDEAL ||
             s->rule == GOPC_RULE_KLONDIKE_DRAW3_UNLIMITED_REDEAL) &&
-           !klondike_can_draw(s) && card_at(s, WASTE) != OUTSIDE;
+           !klondike_can_draw(s) && card_at(s, WASTE) != GOPC_CARD_INVALID;
 }
 
 gopc_state klondike_do_redeal(const gopc_state *s)
@@ -197,12 +197,12 @@ gopc_state klondike_do_redeal(const gopc_state *s)
 static bool is_waste_top(const gopc_state *s, uint8_t id)
 {
     uint8_t pos = s->position[id];
-    return pos >= WASTE && pos < WASTE + STOCK_CAPACITY && card_at(s, pos + 1) == OUTSIDE;
+    return pos >= WASTE && pos < WASTE + STOCK_CAPACITY && card_at(s, pos + 1) == GOPC_CARD_INVALID;
 }
 
 static void reveal_exposed(gopc_state *s, uint8_t source)
 {
-    if (!is_face_up(source) || card_at(s, source) != OUTSIDE)
+    if (!is_face_up(source) || card_at(s, source) != GOPC_CARD_INVALID)
         return;
     uint8_t column = source - FACE_UP;
     uint8_t base = hidden_base(column);
@@ -244,7 +244,7 @@ bool klondike_can_move_to_tableau(const gopc_state *s, uint8_t id, uint8_t colum
     }
 
     uint8_t tip = card_at(s, FACE_UP + column);
-    if (tip == OUTSIDE)
+    if (tip == GOPC_CARD_INVALID)
         return gopc_card_rank(id) == GOPC_RANK_K;
     return gopc_card_rank(tip) == gopc_card_rank(id) + 1 &&
            gopc_card_color(tip) != gopc_card_color(id);

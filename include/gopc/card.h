@@ -81,6 +81,9 @@
 #define GOPC_CARD_JOKER 52
 #define GOPC_CARD_EXTRA_JOKER 53
 
+/* No card ID. Never use this value as an index into position[]. */
+#define GOPC_CARD_INVALID 0xFF
+
 /* Standard cards only (IDs 0-51): black = 0, red = 1. */
 static inline uint8_t gopc_card_color(uint8_t id)
 {

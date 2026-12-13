@@ -25,10 +25,10 @@ int main(void)
     for (unsigned j = 0; j < 3; ++j) {
         unsigned n = 52 + j;
         uint8_t deck[55] = {0};
-        deck[n] = 255;
+        deck[n] = UINT8_MAX;
         uint32_t expected = n;
         shuffle[j](deck, first, &expected);
-        CHECK(expected == 1 && deck[n] == 255);
+        CHECK(expected == 1 && deck[n] == UINT8_MAX);
         for (unsigned i = 0; i < n; ++i)
             CHECK(deck[i] == (i + 1) % n);
         if (j == 0) {

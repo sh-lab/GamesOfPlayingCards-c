@@ -1,4 +1,5 @@
 #include "check.h"
+#include "gopc/card.h"
 #include "gopc/pyramid.h"
 #include <string.h>
 
@@ -52,7 +53,7 @@ static void check_redeal_cycle(void)
 
 int main(void)
 {
-    uint8_t deck[54] = {53, 52}, id = 255;
+    uint8_t deck[54] = {53, 52}, id = GOPC_CARD_INVALID;
     for (uint8_t i = 0; i < 52; ++i)
         deck[i + 2] = i;
     gopc_state s;
@@ -69,7 +70,7 @@ int main(void)
     CHECK(pyramid_joker_at(&s, 0, &id) && id == 52);
     CHECK(!pyramid_field_card_at(&s, 7, 0, &id) && id == 52);
     CHECK(!pyramid_joker_at(&s, 2, &id) && !pyramid_joker_at(&s, 1, NULL));
-    CHECK(!pyramid_can_remove_pair(&s, 52, 52) && !pyramid_can_select_for_remove(&s, 255));
+    CHECK(!pyramid_can_remove_pair(&s, 52, 52) && !pyramid_can_select_for_remove(&s, GOPC_CARD_INVALID));
     CHECK(pyramid_can_remove_pair(&s, 21, 24) && !pyramid_can_remove_pair(&s, 21, 22));
     CHECK(!pyramid_can_remove_pair(&s, 52, 15) && pyramid_can_remove_pair(&s, 52, 21));
     gopc_state next = pyramid_do_remove_pair(&s, 52, 21);

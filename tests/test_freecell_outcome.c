@@ -6,7 +6,7 @@ int main(void)
 {
     gopc_state s;
     s.rule = GOPC_RULE_FREECELL_STANDARD;
-    memset(s.position, 0xff, sizeof s.position);
+    memset(s.position, GOPC_POSITION_OUTSIDE, sizeof s.position);
     memset(s.position, 0xB0, 52);
     s.position[51] = 0;
     CHECK(!freecell_is_won(&s) && !freecell_is_lost(&s));
