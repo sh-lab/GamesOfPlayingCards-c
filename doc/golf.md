@@ -1,5 +1,7 @@
 # ゴルフ（Golf）
 
+> [ゲーム別の局面型](architecture.md#ゲーム別の局面型)と[全合法手の列挙](#全合法手の列挙)は未実装。移行後は `gopc/golf.h` の `golf_state` を配札から勝敗判定まで共通で使う。
+
 場札7列をすべて取り除く。山札から引いた札と場札から取った札は同じ手札の山に重ね、一番上の1枚が次に取れる札を決める。
 
 ## ルールと配札
@@ -15,7 +17,7 @@
 
 ## 位置の1バイト
 
-| 場所 | `position[card_id]` | 順序 |
+| 場所 | `base.position[card_id]` | 順序 |
 | --- | --- | --- |
 | 場札 | `5 × column + depth` | 列0〜6、深さ0〜4。各列の最大の深さが先端 |
 | 山札 | `0x30 + i` | 底が0。最大の番号から引く |
@@ -24,7 +26,7 @@
 ## カードIDから位置を調べる
 
 ```c
-bool golf_get_position(const gopc_state *state, uint8_t card_id,
+bool golf_get_position(const golf_state *state, uint8_t card_id,
                        golf_position *out_position);
 ```
 
@@ -48,6 +50,23 @@ ID昇順の54枚で配ると、追加のジョーカー（ID `53`）は山札の
 | `move_to_hand(state, card_id)` | 指定した場札が列の先端にあり、手札の一番上とランク差が1なら取れる。循環ルールではAとKも取れる。どちらかがジョーカーならランクを問わない。 |
 
 ジョーカーの判定を通常札のランク取得より先に行う。`stock_count(state)`、`hand_top(state, out_id)`、`tableau_count(state, column)`、`tableau_card_at(state, column, index, out_id)` で盤面を読む。
+
+## 全合法手の列挙
+
+`gopc/golf_moves.h` で `golf_move_kind` と `golf_move` を公開する。[列挙と適用の共通仕様](architecture.md#全合法手の列挙)に従う。
+
+```c
+size_t golf_get_legal_moves(const golf_state *state,
+                            golf_move *out_moves, size_t capacity);
+golf_state golf_do_move(const golf_state *state, golf_move move);
+```
+
+| `kind`（列挙順） | 対応する操作 | 手に格納する引数 |
+| --- | --- | --- |
+| `GOPC_GOLF_MOVE_DRAW` | `draw` | なし |
+| `GOPC_GOLF_MOVE_TO_HAND` | `move_to_hand` | `card_id` |
+
+山札からのドローと場札から取る手を両方含める。ID昇順の52枚で始めると、ドローと列0の♥2（ID `5`）を取る手の計2手になる。
 
 ## 勝敗と確認例
 

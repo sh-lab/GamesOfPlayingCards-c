@@ -1,5 +1,7 @@
 # 包囲された城（Beleaguered Castle）
 
+> [ゲーム別の局面型](architecture.md#ゲーム別の局面型)と[全合法手の列挙](#全合法手の列挙)は未実装。移行後は `gopc/beleaguered_castle.h` の `beleaguered_castle_state` を配札から勝敗判定まで共通で使う。
+
 4枚のAを組札に置いて始め、場札8列の先端から1枚ずつ移す。すべての札が表向きで、山札や一時保管用のセルは使わない。
 
 ## ルールと配札
@@ -10,7 +12,7 @@
 
 ## 位置の1バイト
 
-| 場所 | `position[card_id]` | 制約 |
+| 場所 | `base.position[card_id]` | 制約 |
 | --- | --- | --- |
 | 場札 | `8 × depth + column` | 列0〜7。各列の深さは底の0から連続する |
 | 組札 | `0xB0` | 各スートでAから連続し、最大ランクの札が先端 |
@@ -20,7 +22,7 @@
 ## カードIDから位置を調べる
 
 ```c
-bool beleaguered_castle_get_position(const gopc_state *state, uint8_t card_id,
+bool beleaguered_castle_get_position(const beleaguered_castle_state *state, uint8_t card_id,
                                      beleaguered_castle_position *out_position);
 ```
 
@@ -43,6 +45,23 @@ ID昇順の配札では♠A（ID `0`）は組札の `(suit, index) = (0, 0)`、�
 | `move_to_tableau(state, card_id, dest_column)` | 場札の先端1枚を別の列へ移す。移動先が空ならどのランクでもよい。札があれば、その先端よりランクが1つ小さい札を置ける。色とスートは問わない。 |
 
 `tableau_count(state, column)`、`tableau_card_at(state, column, index, out_id)`、`foundation_top(state, suit, out_id)` で盤面を読む。
+
+## 全合法手の列挙
+
+`gopc/beleaguered_castle_moves.h` で `beleaguered_castle_move_kind` と `beleaguered_castle_move` を公開する。[列挙と適用の共通仕様](architecture.md#全合法手の列挙)に従う。
+
+```c
+size_t beleaguered_castle_get_legal_moves(const beleaguered_castle_state *state,
+                                          beleaguered_castle_move *out_moves, size_t capacity);
+beleaguered_castle_state beleaguered_castle_do_move(const beleaguered_castle_state *state, beleaguered_castle_move move);
+```
+
+| `kind`（列挙順） | 対応する操作 | 手に格納する引数 |
+| --- | --- | --- |
+| `GOPC_BELEAGUERED_CASTLE_MOVE_TO_FOUNDATION` | `move_to_foundation` | `card_id` |
+| `GOPC_BELEAGUERED_CASTLE_MOVE_TO_TABLEAU` | `move_to_tableau` | `card_id`、`dest_column` |
+
+移動元は各列の先端1枚。例えば空列が2つあれば、同じ札をそれぞれの空列に移す2手を両方含める。
 
 ## 勝敗と確認例
 

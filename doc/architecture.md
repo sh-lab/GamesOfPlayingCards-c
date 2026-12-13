@@ -1,5 +1,7 @@
 # アーキテクチャ
 
+> [ゲーム別の局面型](#ゲーム別の局面型)と[全合法手の列挙](#全合法手の列挙)は採用済み・未実装。各ゲームの設計書は移行後のAPIを示す。現在の公開APIと使用例は [README](../README.md) を参照。
+
 ## 採用するC規格
 
 公開APIとライブラリの実装には C11（ISO/IEC 9899:2011）を採用する。
@@ -14,11 +16,11 @@
 | `gopc/klondike.h` | クロンダイクの[ルールID](klondike.md#ルールid)、配札、局面の参照、合法手の判定と適用、勝敗判定の関数 |
 | `gopc/freecell.h` | フリーセルのルールID、配札、局面の参照、合法手の判定と適用、勝敗判定の関数 |
 
-各ゲームのヘッダーは、関数の引数と戻り値に使う `gopc_state` の定義を `gopc/state.h` から読み込む。全ゲームのヘッダーは[ゲーム別の設計](#ゲーム別の設計)に記載する。
+各ゲームの基本ヘッダー `gopc/<ゲーム名>.h` は `gopc/state.h` を読み込み、ゲーム別の局面型と個々の操作を公開する。全合法手を列挙する場合は `gopc/<ゲーム名>_moves.h` を読み込む。このヘッダーから同じゲームの基本ヘッダーを読み込む。
 
 ## 局面の基本構造
 
-局面は55バイトの構造体 `gopc_state` として公開する。
+全ゲームの局面の記憶形式を、55バイトの構造体 `gopc_state` として `gopc/state.h` で公開する。
 
 ```c
 #include <stdint.h>
@@ -29,7 +31,31 @@ typedef struct gopc_state {
 } gopc_state;
 ```
 
-先頭の54バイトを `state.position[card_id]` で参照し、そのカードの位置を得る。位置の値はゲームごとの定義に従う。末尾の1バイト（オフセット54）は `state.rule` で参照し、ゲームと適用するルールを識別する。
+先頭の54バイトはカードIDを添字とする位置情報。位置の値はゲームごとの定義に従う。末尾の1バイト（オフセット54）はゲームと適用するルールを識別する。
+
+### ゲーム別の局面型
+
+各ゲームは `gopc_state base` だけを持つ独立した構造体 `<ゲーム名>_state` を公開する。例えば `gopc/klondike.h` では次のように定義する。
+
+```c
+typedef struct klondike_state {
+    gopc_state base;
+} klondike_state;
+
+_Static_assert(sizeof(klondike_state) == 55, "klondike_state must be 55 bytes");
+```
+
+全ゲームでサイズをコンパイル時に検証する。構造体の先頭にある `base` は従来と同じ55バイトを保持する。ゲームごとに構造体のタグが異なるため、例えば `freecell_state *` を `klondike_can_draw` に渡すとコンパイラが型の不一致を診断できる。
+
+| 用途 | 移行後の型・参照方法 |
+| --- | --- |
+| `deal` の出力先 | `<ゲーム名>_state *out_state` |
+| 位置参照、`can`、`do`、勝敗判定、列挙の入力 | `const <ゲーム名>_state *state` |
+| 個別の `do` と `do_move` の戻り値 | `<ゲーム名>_state` の値 |
+| 局面の値から位置・ルールを直接参照 | `state.base.position[card_id]`、`state.base.rule` |
+| ゲーム共通の処理に局面を渡す | 値からは `&state.base`、ポインタからは `&state->base` |
+
+既存の呼び出し側では変数の型を変更し、再コンパイルする。例えば `gopc_state state;` を `freecell_state state;` に変更すれば、`freecell_deal` や `freecell_get_position` には引き続き `&state` を渡せる。保存済みの局面を読み込むときはルールIDとカード配置を確認し、対応するゲームの `base` に復元する。
 
 ### ゲーム外の位置と無効なカードID
 
@@ -53,11 +79,11 @@ typedef struct gopc_state {
 例えば[フリーセル](freecell.md#カードidから位置を調べる)では次の関数を使う。
 
 ```c
-bool freecell_get_position(const gopc_state *state, uint8_t card_id,
+bool freecell_get_position(const freecell_state *state, uint8_t card_id,
                            freecell_position *out_position);
 ```
 
-位置の復元には同じ列のほかの札が必要な場合があるため、局面全体を渡す。結果は呼び出し側の構造体に書き込む。`gopc_state` は55バイトのまま維持し、既存の参照関数もそのまま使える。
+位置の復元には同じ列のほかの札が必要な場合があるため、ゲーム別の局面全体を渡す。結果は呼び出し側の位置構造体に書き込む。
 
 ### 戻り値
 
@@ -126,6 +152,64 @@ void gopc_shuffle_two_jokers(uint8_t out_deck[54], gopc_random_below random_belo
 
 例えばクロンダイクの1枚めくりでは、ゲーム名を接頭辞にした `klondike_can_draw` で山札から引けるかを判定し、`klondike_do_draw` で山札の一番上の1枚を捨て札に移した局面を得る。
 
+## 全合法手の列挙
+
+各ゲームの `gopc/<ゲーム名>_moves.h` で一手の型、`get_legal_moves`、`do_move` を公開する。実装は `src/<ゲーム名>_moves.c` に分け、基本APIの `can_*` と `do_*` を利用する。基本APIから列挙処理への依存は持たせず、列挙を使わないアプリではそのオブジェクトをリンクせずに済む構成にする。
+
+### 一手の表現
+
+一手は構造体 `<ゲーム名>_move` で表す。先頭のメンバー `kind` は操作の種類を示す列挙型 `<ゲーム名>_move_kind` とする。続いて、ゲーム別の表に挙げた引数を初出順に1つずつ持つ。カードID、列番号、枚数はいずれも `uint8_t` とする。配列は構造体内に保持し、局面や一時バッファへのポインタは持たない。列挙時に使わないカードIDには `GOPC_CARD_INVALID`、未使用の列番号や枚数には0を入れる。
+
+例えばクロンダイクでは次の型と関数を使う。
+
+```c
+typedef enum klondike_move_kind {
+    GOPC_KLONDIKE_MOVE_DRAW,
+    GOPC_KLONDIKE_MOVE_REDEAL,
+    GOPC_KLONDIKE_MOVE_TO_FOUNDATION,
+    GOPC_KLONDIKE_MOVE_TO_TABLEAU
+} klondike_move_kind;
+
+typedef struct klondike_move {
+    klondike_move_kind kind;
+    uint8_t card_id;
+    uint8_t dest_column;
+} klondike_move;
+
+size_t klondike_get_legal_moves(const klondike_state *state,
+                                klondike_move *out_moves, size_t capacity);
+klondike_state klondike_do_move(const klondike_state *state, klondike_move move);
+```
+
+### 列挙の範囲と順序
+
+- 対象は今の局面で直ちに実行できる一手。対応する `do_*` を持つ `can_*` が真になる操作と引数の組を1件ずつ返す。自動で起きる反転や補充はその一手に含める。
+- 移動先の列が違えば別の手とする。空列どうしの対称性や往復可能な手を理由に省略しない。同じ札の組を選ぶ順序だけが異なる場合は1件にまとめる。
+- ゲーム別の表の上から順に列挙する。同じ種類の手は表に示した引数を左から比較し、数値の昇順に並べる。複数枚の除去順は各ゲームで定める。
+- 勝敗判定による打ち切りは行わない。勝利後の組札からの移動や、敗北判定後のドローも `can_*` が真なら含める。勝敗は `is_won` と `is_lost` で確認する。
+
+### 件数と出力配列
+
+`state` は対象ゲームの有効な局面を指す。戻り値は常に合法手の総数 `N`。呼び出し側が配列を用意し、`capacity` に書き込める要素数を渡す。ライブラリ内で動的メモリ確保は行わない。
+
+| 条件 | 書き込む内容 |
+| --- | --- |
+| `out_moves == NULL` または `capacity == 0` | 書き込みなし。件数だけを取得できる |
+| `capacity < N` で出力先がある | 先頭の `capacity` 件 |
+| `capacity >= N` で出力先がある | 全 `N` 件。残りの要素は変更しない |
+
+例えば[フリーセルの配札例](freecell.md#全合法手の列挙)では `freecell_get_legal_moves(&state, NULL, 0)` で9が返る。容量4の配列を渡した場合も戻り値は9で、読めるのは `out_moves[0]` から `out_moves[3]` まで。同じ局面で容量を増やして再取得しても先頭4件は一致する。
+
+### 列挙した手の適用
+
+`do_move` は、渡された局面で合法な手を値で受け取り、`kind` に対応する個別の `do_*` と同じ次の局面を返す。例えば `GOPC_KLONDIKE_MOVE_TO_TABLEAU` は `klondike_do_move_to_tableau(state, move.card_id, move.dest_column)` に対応する。元の局面は変わらない。局面が変わったら再列挙するか、個別の `can_*` で合法性を確認する。
+
+### 実装時の確認項目
+
+- 各ゲームで `sizeof(<ゲーム名>_state) == 55` を確認し、移行前と同じデッキ・ルール・手順で `base` の55バイトが一致することを確かめる。
+- 個別の `can_*` で調べた合法手と列挙結果を比較し、漏れと重複がないことを確認する。各手について `do_move` と個別の `do_*` の結果を比較する。
+- 合法手が0件の局面、件数のみの取得、容量0・不足・一致・余剰を試し、総数、書き込んだ範囲、列挙順、元の局面が変わらないことを確認する。
+
 ## ゲーム別の設計
 
 | ゲーム | 公開ヘッダー | 操作の特徴 |
@@ -143,10 +227,10 @@ void gopc_shuffle_two_jokers(uint8_t out_deck[54], gopc_random_below random_belo
 
 ### ゲーム別APIの読み方
 
-各設計書ではヘッダーのファイル名から拡張子を除いた名前を関数の接頭辞に使う。例えば `golf.h` の `draw(state)` は `golf_can_draw(state)` と `golf_do_draw(state)` の組を表す。参照関数と勝敗判定には同じ接頭辞だけを付ける。
+各設計書では基本ヘッダーのファイル名から拡張子を除いた名前を関数の接頭辞に使う。例えば `golf.h` の `draw(state)` は `golf_can_draw(state)` と `golf_do_draw(state)` の組を表す。参照関数と勝敗判定には同じ接頭辞だけを付ける。
 
-- 初期化は `bool <ゲーム名>_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *out_state)` とする。デッキの枚数、カードの種類と重複、ルールID、ポインタを検証し、成功時だけ初期局面を書き込む。
-- `state` は有効な局面を指す `const gopc_state *`。カードID、列、枠、深さ、スートは `uint8_t` で、番号は0から数える。場札の列は左から、列内は底から先端へ数える。使用しないカードの位置は `GOPC_POSITION_OUTSIDE` とする。
-- `can` は範囲外の指定や違法手に `false` を返す。`do` には同じ引数で `can` が真になる手を渡し、次の `gopc_state` を値で受け取る。移動元はカードIDから求める。山札から引く札は局面から一意に決まるため、`draw` にカードIDは渡さない。
+- 初期化は `bool <ゲーム名>_deal(const uint8_t *deck, size_t count, uint8_t rule, <ゲーム名>_state *out_state)` とする。デッキの枚数、カードの種類と重複、ルールID、ポインタを検証し、成功時だけ初期局面を書き込む。
+- `state` は有効な局面を指す `const <ゲーム名>_state *`。カードID、列、枠、深さ、スートは `uint8_t` で、番号は0から数える。場札の列は左から、列内は底から先端へ数える。使用しないカードの位置は `GOPC_POSITION_OUTSIDE` とする。
+- `can` は範囲外の指定や違法手に `false` を返す。`do` には同じ引数で `can` が真になる手を渡し、次の `<ゲーム名>_state` を値で受け取る。移動元はカードIDから求める。山札から引く札は局面から一意に決まるため、`draw` にカードIDは渡さない。
 - 枚数は `uint8_t` で返し、範囲外の列は0枚とする。カードを取得する関数は末尾の `uint8_t *out_id` にIDを書き、`true` を返す。空き、範囲外、出力先が `NULL` の場合は `false` を返し、出力先を変更しない。
 - `is_won(state)` と `is_lost(state)` は `bool` を返す。勝利時は必ず `is_lost` が偽になる。敗北判定は各ゲームに記載した手詰まりの条件に従う。

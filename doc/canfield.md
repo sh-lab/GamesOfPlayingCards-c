@@ -1,5 +1,7 @@
 # キャンフィールド（Canfield）
 
+> [ゲーム別の局面型](architecture.md#ゲーム別の局面型)と[全合法手の列挙](#全合法手の列挙)は未実装。移行後は `gopc/canfield.h` の `canfield_state` を配札から勝敗判定まで共通で使う。
+
 最初に組札へ置いたカードのランクを全スートの開始ランクにする。組札はKからAへ、場札はAからKへと循環する。
 
 ## ルールと配札
@@ -10,7 +12,7 @@
 
 ## 位置の1バイト
 
-| 場所 | `position[card_id]` | 読み方 |
+| 場所 | `base.position[card_id]` | 読み方 |
 | --- | --- | --- |
 | 場札の底 | `0x40 + column` | 列0〜3 |
 | 底以外の場札 | すぐ下のカードID（0〜51） | 下の札をたどると必ず1つの列の底に達する |
@@ -25,7 +27,7 @@
 ## カードIDから位置を調べる
 
 ```c
-bool canfield_get_position(const gopc_state *state, uint8_t card_id,
+bool canfield_get_position(const canfield_state *state, uint8_t card_id,
                            canfield_position *out_position);
 ```
 
@@ -57,6 +59,25 @@ bool canfield_get_position(const gopc_state *state, uint8_t card_id,
 場札の列が空くと、同じ一手の中で予備札の先端を自動補充する。空列が複数ある場合は左から埋める。予備札を使い切った後の空列には、どのランクからでも置ける。
 
 `foundation_base_rank(state)` は開始ランクを `uint8_t` で返す。ほかに `stock_count(state)`、`waste_count(state)`、`reserve_count(state)`、`waste_top(state, out_id)`、`reserve_top(state, out_id)`、`tableau_count(state, column)`、`tableau_card_at(state, column, index, out_id)`、`foundation_top(state, suit, out_id)` を用意する。
+
+## 全合法手の列挙
+
+`gopc/canfield_moves.h` で `canfield_move_kind` と `canfield_move` を公開する。[列挙と適用の共通仕様](architecture.md#全合法手の列挙)に従う。
+
+```c
+size_t canfield_get_legal_moves(const canfield_state *state,
+                                canfield_move *out_moves, size_t capacity);
+canfield_state canfield_do_move(const canfield_state *state, canfield_move move);
+```
+
+| `kind`（列挙順） | 対応する操作 | 手に格納する引数 |
+| --- | --- | --- |
+| `GOPC_CANFIELD_MOVE_DRAW` | `draw` | なし |
+| `GOPC_CANFIELD_MOVE_REDEAL` | `redeal` | なし |
+| `GOPC_CANFIELD_MOVE_TO_FOUNDATION` | `move_to_foundation` | `card_id` |
+| `GOPC_CANFIELD_MOVE_TO_TABLEAU` | `move_to_tableau` | `card_id`、`dest_column` |
+
+場札から別の列へ移す場合は、先端1枚と底からの列全体を調べる。1枚しかない列では同じ移動を1件だけ返す。予備札から空列への自動補充は、列を空けた手の結果に含める。
 
 ## 勝敗と確認例
 

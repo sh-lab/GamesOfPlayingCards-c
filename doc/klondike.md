@@ -1,5 +1,7 @@
 # クロンダイクの設計案
 
+> [ゲーム別の局面型](architecture.md#ゲーム別の局面型)と[全合法手の列挙](#全合法手の列挙)は未実装。移行後は `gopc/klondike.h` の `klondike_state` を配札から勝敗判定まで共通で使う。
+
 ## 対象ルールと初期配置
 
 開始時に、山札のめくり枚数（1枚・3枚）と再配布の可否（禁止・無制限）を選び、対応する[ルールID](#ルールid) を `klondike_deal` に渡す。どの組み合わせでも、組札の一番上のカードを場札に戻せる。
@@ -19,7 +21,7 @@
 
 ```c
 bool klondike_deal(const uint8_t *deck, size_t count, uint8_t rule,
-                   gopc_state *out_state);
+                   klondike_state *out_state);
 ```
 
 `deck` は配る順に並んだカードID列、`count` はその要素数とする。[共通のシャッフル関数](architecture.md#シャッフル済みデッキの生成) のうち `gopc_shuffle_no_joker` が作った52枚のデッキも、配札を再現するために保存したID列も渡せる。
@@ -70,12 +72,12 @@ bool klondike_deal(const uint8_t *deck, size_t count, uint8_t rule,
 次の関数は、有効なクロンダイクの局面を指す `state` を受け取り、盤面の表示や移動元の選択に使う値を返す。
 
 ```c
-uint8_t klondike_stock_count(const gopc_state *state);
-bool klondike_waste_top(const gopc_state *state, uint8_t *out_card_id);
-uint8_t klondike_tableau_count(const gopc_state *state, uint8_t column);
-bool klondike_tableau_card_at(const gopc_state *state, uint8_t column, uint8_t index,
+uint8_t klondike_stock_count(const klondike_state *state);
+bool klondike_waste_top(const klondike_state *state, uint8_t *out_card_id);
+uint8_t klondike_tableau_count(const klondike_state *state, uint8_t column);
+bool klondike_tableau_card_at(const klondike_state *state, uint8_t column, uint8_t index,
                               uint8_t *out_card_id, bool *out_face_up);
-bool klondike_foundation_top(const gopc_state *state, uint8_t suit, uint8_t *out_card_id);
+bool klondike_foundation_top(const klondike_state *state, uint8_t suit, uint8_t *out_card_id);
 ```
 
 | 関数 | 読み取る内容 |
@@ -93,7 +95,7 @@ bool klondike_foundation_top(const gopc_state *state, uint8_t suit, uint8_t *out
 ## カードIDから位置を調べる
 
 ```c
-bool klondike_get_position(const gopc_state *state, uint8_t card_id,
+bool klondike_get_position(const klondike_state *state, uint8_t card_id,
                            klondike_position *out_position);
 ```
 
@@ -123,7 +125,7 @@ bool klondike_get_position(const gopc_state *state, uint8_t card_id,
 
 ## 操作関数
 
-各行の `can` と `do` は、表の引数を左から同じ順序で受け取る。`can` の戻り値は `bool`。同じ引数で `can` が真になることを `do` の前提とし、`do` は操作後の局面を `gopc_state` 型の値として返す。
+各行の `can` と `do` は、表の引数を左から同じ順序で受け取る。`can` の戻り値は `bool`。同じ引数で `can` が真になることを `do` の前提とし、`do` は操作後の局面を `klondike_state` 型の値として返す。
 
 | 操作 | 合法手の判定 | 一手の適用 | 引数 |
 | --- | --- | --- | --- |
@@ -132,18 +134,37 @@ bool klondike_get_position(const gopc_state *state, uint8_t card_id,
 | 組札に置く | `klondike_can_move_to_foundation` | `klondike_do_move_to_foundation` | `state, card_id` |
 | 場札に移す | `klondike_can_move_to_tableau` | `klondike_do_move_to_tableau` | `state, card_id, dest_column` |
 
-- `const gopc_state *state` はクロンダイクの現在の局面を指す。めくり枚数と再配布の可否は、この局面のルール1バイトから読み取る。
+- `const klondike_state *state` はクロンダイクの現在の局面を指す。めくり枚数と再配布の可否は、この局面のルール1バイトから読み取る。
 - `uint8_t dest_column` は場札の移動先の列番号。左端を `0`、右端を `6` とする。
 - `uint8_t card_id` は移す通常札のID（`0〜51`）。移動元はそのカードの位置から、組札の移動先はスートから決まる。場札をまとめて移す場合は、移す並びのうち最もランクが大きい札を指定する。その札から先端までが一緒に移る。
 
 範囲外のカードIDや列番号を渡した場合、または指定した手が「合法手」の条件を満たさない場合、対応する `can` は `false` を返す。
 
+## 全合法手の列挙
+
+`gopc/klondike_moves.h` で `klondike_move_kind` と `klondike_move` を公開する。[列挙と適用の共通仕様](architecture.md#全合法手の列挙)に従う。
+
+```c
+size_t klondike_get_legal_moves(const klondike_state *state,
+                                klondike_move *out_moves, size_t capacity);
+klondike_state klondike_do_move(const klondike_state *state, klondike_move move);
+```
+
+| `kind`（列挙順） | 対応する操作 | 手に格納する引数 |
+| --- | --- | --- |
+| `GOPC_KLONDIKE_MOVE_DRAW` | `draw` | なし |
+| `GOPC_KLONDIKE_MOVE_REDEAL` | `redeal` | なし |
+| `GOPC_KLONDIKE_MOVE_TO_FOUNDATION` | `move_to_foundation` | `card_id` |
+| `GOPC_KLONDIKE_MOVE_TO_TABLEAU` | `move_to_tableau` | `card_id`、`dest_column` |
+
+3枚めくりも1手と数える。場札の移動で露出した裏札はその一手の中で表にする。勝利直後は4枚のKをそれぞれ7つの空列に戻せるので、合計28手を列挙する。
+
 ## 勝利と敗北の判定
 
 | 判定関数 | `true` を返す条件 |
 | --- | --- |
-| `bool klondike_is_won(const gopc_state *state)` | 通常札52枚すべてが組札にある。 |
-| `bool klondike_is_lost(const gopc_state *state)` | 未勝利で、現在の局面でも、山札をめくる操作と許可された再配布だけで到達できるどの局面でも、組札または場札に移せる札がない。 |
+| `bool klondike_is_won(const klondike_state *state)` | 通常札52枚すべてが組札にある。 |
+| `bool klondike_is_lost(const klondike_state *state)` | 未勝利で、現在の局面でも、山札をめくる操作と許可された再配布だけで到達できるどの局面でも、組札または場札に移せる札がない。 |
 
 敗北判定は次の順に行う。調べる局面は一時的なコピーとし、呼び出し元の局面を保つ。
 

@@ -1,5 +1,7 @@
 # ユーコン（Yukon）
 
+> [ゲーム別の局面型](architecture.md#ゲーム別の局面型)と[全合法手の列挙](#全合法手の列挙)は未実装。移行後は `gopc/yukon.h` の `yukon_state` を配札から勝敗判定まで共通で使う。
+
 表札を1枚選ぶと、その札から先端までを順序のまま移せる。束の途中に同じ色や同じランクが続いてもよい。置けるかどうかは、選んだ札と移動先の先端で判定する。
 
 ## ルールと配札
@@ -12,7 +14,7 @@
 
 表札の並びを正確に復元するため、底の札に列番号を持たせ、ほかの札にはすぐ下のカードIDを持たせる。最上位ビットが1なら裏向きとする。組札とゲーム外は先に判別する。
 
-| 場所 | `position[card_id]` |
+| 場所 | `base.position[card_id]` |
 | --- | --- |
 | 表向きで列の底 | `0x40 + column`（列0〜6） |
 | 裏向きで列の底 | `0xC0 + column` |
@@ -25,7 +27,7 @@
 ## カードIDから位置を調べる
 
 ```c
-bool yukon_get_position(const gopc_state *state, uint8_t card_id,
+bool yukon_get_position(const yukon_state *state, uint8_t card_id,
                         yukon_position *out_position);
 ```
 
@@ -52,9 +54,27 @@ bool yukon_get_position(const gopc_state *state, uint8_t card_id,
 
 `is_safe_to_move_to_foundation(state, card_id)` は、組札への移動をアプリが自動で行うときの判断に使う。組札へ移せる札のうち、Aまたは1つ下のランクの4枚がすべて組札にある札に限って真を返す。手動の移動にはこの制限を設けない。
 
+## 全合法手の列挙
+
+`gopc/yukon_moves.h` で `yukon_move_kind` と `yukon_move` を公開する。[列挙と適用の共通仕様](architecture.md#全合法手の列挙)に従う。
+
+```c
+size_t yukon_get_legal_moves(const yukon_state *state,
+                             yukon_move *out_moves, size_t capacity);
+yukon_state yukon_do_move(const yukon_state *state, yukon_move move);
+```
+
+| `kind`（列挙順） | 対応する操作 | 手に格納する引数 |
+| --- | --- | --- |
+| `GOPC_YUKON_MOVE_OPEN` | `open` | `card_id` |
+| `GOPC_YUKON_MOVE_TO_FOUNDATION` | `move_to_foundation` | `card_id` |
+| `GOPC_YUKON_MOVE_TO_TABLEAU` | `move_to_tableau` | `card_id`、`dest_column` |
+
+先端の裏札を開く操作は独立した1手。場札の移動は表向きの各札を束の先頭候補とし、束の途中の並びを問わない。組札への移動は `is_safe_to_move_to_foundation` が偽でも `can_move_to_foundation` が真なら含める。
+
 ## 勝敗と確認例
 
 52枚すべてが組札にあれば勝利。未勝利で、開ける裏札も合法な移動もなければ敗北。
 
-- ID昇順なら列1は裏の1と表の2〜6。底の `position[1]` は `0xC1`、その上の `position[2]` は `1`。列1の表札がすべて移動した後にID 1を開くと、`position[1]` は `0x41` になる。
+- ID昇順なら列1は裏の1と表の2〜6。底の `base.position[1]` は `0xC1`、その上の `base.position[2]` は `1`。列1の表札がすべて移動した後にID 1を開くと、`base.position[1]` は `0x41` になる。
 - ♠7・♣3・♦9の順に並ぶ表札を♠7から選べば、♥8の上へ3枚まとめて移せる。♠8の上には置けない。

@@ -1,5 +1,7 @@
 # カルキュレーション（Calculation）
 
+> [ゲーム別の局面型](architecture.md#ゲーム別の局面型)と[全合法手の列挙](#全合法手の列挙)は未実装。移行後は `gopc/calculation.h` の `calculation_state` を配札から勝敗判定まで共通で使う。
+
 4列の組札をそれぞれ異なる間隔で進め、すべてKまで積む。スートと色は問わない。
 
 ## ルールと配札
@@ -10,7 +12,7 @@
 
 ## 位置の1バイト
 
-| 場所 | `position[card_id]` | 制約 |
+| 場所 | `base.position[card_id]` | 制約 |
 | --- | --- | --- |
 | 場札 | `4 × depth + column` | 列0〜3。残り48枚が1列に集中しても最大値は `0xBF` |
 | 山札 | `0xC0 + i` | 底から0〜46。最大の番号から引く |
@@ -31,7 +33,7 @@
 ## カードIDから位置を調べる
 
 ```c
-bool calculation_get_position(const gopc_state *state, uint8_t card_id,
+bool calculation_get_position(const calculation_state *state, uint8_t card_id,
                               calculation_position *out_position);
 ```
 
@@ -57,6 +59,24 @@ bool calculation_get_position(const gopc_state *state, uint8_t card_id,
 | `move_to_foundation(state, card_id, dest_column)` | 捨て札または場札の先端1枚が、指定した組札の次のランクと一致するときに移す。 |
 
 `stock_count(state)`、`waste_top(state, out_id)`、`tableau_count(state, column)`、`tableau_card_at(state, column, index, out_id)`、`foundation_top(state, column, out_id)` で盤面を読む。`next_rank(state, column, out_rank)` は次のランクを `uint8_t *out_rank` に書き、成功時に真を返す。完成済み・列番号の範囲外・出力先が `NULL` の場合は偽を返し、出力先を変更しない。
+
+## 全合法手の列挙
+
+`gopc/calculation_moves.h` で `calculation_move_kind` と `calculation_move` を公開する。[列挙と適用の共通仕様](architecture.md#全合法手の列挙)に従う。
+
+```c
+size_t calculation_get_legal_moves(const calculation_state *state,
+                                   calculation_move *out_moves, size_t capacity);
+calculation_state calculation_do_move(const calculation_state *state, calculation_move move);
+```
+
+| `kind`（列挙順） | 対応する操作 | 手に格納する引数 |
+| --- | --- | --- |
+| `GOPC_CALCULATION_MOVE_DRAW` | `draw` | なし |
+| `GOPC_CALCULATION_MOVE_TO_TABLEAU` | `move_to_tableau` | `card_id`、`dest_column` |
+| `GOPC_CALCULATION_MOVE_TO_FOUNDATION` | `move_to_foundation` | `card_id`、`dest_column` |
+
+場札と組札のどちらへ移す場合も列番号を指定する。同じランクを受け入れる組札が複数あれば、それぞれ別の手になる。ID昇順の配札直後は捨て札の♥A（ID `1`）を場札の各列に置く4手だけがある。
 
 ## 勝敗と確認例
 

@@ -1,5 +1,7 @@
 # 四つ葉のクローバー（Four Leaf Clover）
 
+> [ゲーム別の局面型](architecture.md#ゲーム別の局面型)と[全合法手の列挙](#全合法手の列挙)は未実装。移行後は `gopc/four_leaf_clover.h` の `four_leaf_clover_state` を配札から勝敗判定まで共通で使う。
+
 4×4の場から同スートの札を選び、合計15の数札またはJ・Q・Kの3枚を取り除く。空いた枠には山札から順に補充する。
 
 ## ルールと配札
@@ -10,7 +12,7 @@
 
 ## 位置の1バイト
 
-| 場所 | `position[card_id]` | 読み方 |
+| 場所 | `base.position[card_id]` | 読み方 |
 | --- | --- | --- |
 | 場札 | `4 × row + column` | 行・列とも0〜3。枠番号は0〜15 |
 | 山札 | `0x20 + i` | 次に補充する札を0とし、補充後は残りを0から振り直す |
@@ -20,7 +22,7 @@
 ## カードIDから位置を調べる
 
 ```c
-bool four_leaf_clover_get_position(const gopc_state *state, uint8_t card_id,
+bool four_leaf_clover_get_position(const four_leaf_clover_state *state, uint8_t card_id,
                                    four_leaf_clover_position *out_position);
 ```
 
@@ -46,6 +48,24 @@ bool four_leaf_clover_get_position(const gopc_state *state, uint8_t card_id,
 `can_remove` は配列が `NULL` の場合や枚数が2〜5の範囲外の場合にも偽を返す。`do_remove` は選んだ札をすべて取り除いてから、空き枠を番号の小さい順に埋める。山札が尽きた後の空き枠はそのまま残す。
 
 `field_card_at(state, slot, out_id)` で枠のカードIDを、`stock_count(state)` で残りの山札枚数を取得する。
+
+## 全合法手の列挙
+
+`gopc/four_leaf_clover_moves.h` で `four_leaf_clover_move_kind` と `four_leaf_clover_move` を公開する。[列挙と適用の共通仕様](architecture.md#全合法手の列挙)に従う。
+
+```c
+size_t four_leaf_clover_get_legal_moves(const four_leaf_clover_state *state,
+                                        four_leaf_clover_move *out_moves, size_t capacity);
+four_leaf_clover_state four_leaf_clover_do_move(const four_leaf_clover_state *state, four_leaf_clover_move move);
+```
+
+| `kind`（列挙順） | 対応する操作 | 手に格納する引数 |
+| --- | --- | --- |
+| `GOPC_FOUR_LEAF_CLOVER_MOVE_REMOVE` | `remove` | `card_ids`、`count` |
+
+`four_leaf_clover_move` は `kind`、`uint8_t card_ids[5]`、`uint8_t count` を持つ。`count` は2〜5。選んだIDを昇順で先頭から格納し、残りは `GOPC_CARD_INVALID` で埋める。列挙順は枚数の昇順、同じ枚数ではID列の辞書順とする。
+
+合計15の数札もJ・Q・Kも、同じ組は1回だけ返す。例えば♣6と♣9の手は `count = 2`、先頭2要素は `22, 34` になる。`do_move` は `card_ids` と `count` を `four_leaf_clover_do_remove` に渡し、空き枠の補充までを一手で行う。
 
 ## 勝敗と確認例
 

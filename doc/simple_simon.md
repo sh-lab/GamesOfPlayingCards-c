@@ -1,5 +1,7 @@
 # シンプルサイモン（Simple Simon）
 
+> [ゲーム別の局面型](architecture.md#ゲーム別の局面型)と[全合法手の列挙](#全合法手の列挙)は未実装。移行後は `gopc/simple_simon.h` の `simple_simon_state` を配札から勝敗判定まで共通で使う。
+
 10列の場札で同スートのK〜Aを揃え、完成した13枚を一手で組札へ移す。場札に重ねるときはスートを問わず、複数枚をまとめて動かすときは束の中のスートを揃える。
 
 ## ルールと配札
@@ -10,7 +12,7 @@
 
 ## 位置の1バイト
 
-| 場所 | `position[card_id]` | 制約 |
+| 場所 | `base.position[card_id]` | 制約 |
 | --- | --- | --- |
 | 場札 | `10 × depth + column` | 列0〜9。各列の深さは底の0から連続する |
 | 組札 | `0xD0` | 同じスートの13枚が同時に移る |
@@ -20,7 +22,7 @@
 ## カードIDから位置を調べる
 
 ```c
-bool simple_simon_get_position(const gopc_state *state, uint8_t card_id,
+bool simple_simon_get_position(const simple_simon_state *state, uint8_t card_id,
                                simple_simon_position *out_position);
 ```
 
@@ -45,6 +47,23 @@ bool simple_simon_get_position(const gopc_state *state, uint8_t card_id,
 束の長さは選んだ札の深さと列の枚数から決まる。場札間の移動では、作業用の空列数による枚数制限を設けない。組札への移動は明示的に行い、完成した組は場札へ戻せない。
 
 `tableau_count(state, column)` と `tableau_card_at(state, column, index, out_id)` で列を読む。`is_suit_complete(state, suit)` は指定スートの13枚が組札にあれば真を返す。範囲外のスートは偽とする。
+
+## 全合法手の列挙
+
+`gopc/simple_simon_moves.h` で `simple_simon_move_kind` と `simple_simon_move` を公開する。[列挙と適用の共通仕様](architecture.md#全合法手の列挙)に従う。
+
+```c
+size_t simple_simon_get_legal_moves(const simple_simon_state *state,
+                                    simple_simon_move *out_moves, size_t capacity);
+simple_simon_state simple_simon_do_move(const simple_simon_state *state, simple_simon_move move);
+```
+
+| `kind`（列挙順） | 対応する操作 | 手に格納する引数 |
+| --- | --- | --- |
+| `GOPC_SIMPLE_SIMON_MOVE_TO_FOUNDATION` | `move_to_foundation` | `card_id` |
+| `GOPC_SIMPLE_SIMON_MOVE_TO_TABLEAU` | `move_to_tableau` | `card_id`、`dest_column` |
+
+同スートのK〜Aが完成したら、KのIDを指定する組札への移動を1件返す。完成した束やその一部を別の列へ移せる場合は、その移動もすべて含める。
 
 ## 勝敗と確認例
 

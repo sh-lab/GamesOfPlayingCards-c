@@ -1,5 +1,7 @@
 # フリーセル
 
+> [ゲーム別の局面型](architecture.md#ゲーム別の局面型)と[全合法手の列挙](#全合法手の列挙)は未実装。移行後は `gopc/freecell.h` の `freecell_state` を配札から勝敗判定まで共通で使う。
+
 ## ルールと初期配置
 
 通常札52枚をすべて表向きに配る。場札は8列、フリーセルは各1枚を置ける4枠、組札はスートごとに4組とする。組札へ移した札はそこに残る。標準ルールのIDは `GOPC_RULE_FREECELL_STANDARD`（`0x05`）である。
@@ -8,7 +10,7 @@ C++版と同じ配札を再現するため、入力の先頭から1列ずつ、�
 
 ## カードIDと位置の1バイト
 
-[共通の局面型](architecture.md#局面の基本構造) を使い、`state.position[card_id]` に次の値を格納する。フリーセルでは配った直後から列の中に同ランクの札が並ぶことがあるため、表向きの札も列と深さの両方を記録する。
+`state.base.position[card_id]` に次の値を格納する。フリーセルでは配った直後から列の中に同ランクの札が並ぶことがあるため、表向きの札も列と深さの両方を記録する。
 
 | 置き場所 | 位置の値 | 読み方 |
 | --- | --- | --- |
@@ -35,11 +37,11 @@ C++版と同じ配札を再現するため、入力の先頭から1列ずつ、�
 
 ## 公開API
 
-公開ヘッダーは `gopc/freecell.h` とする。以下の `state` は有効な局面を指す `const gopc_state *`、カードID・列番号・セル番号・スート・添字は `uint8_t` とする。
+公開ヘッダーは `gopc/freecell.h` とする。以下の `state` は有効な局面を指す `const freecell_state *`、カードID・列番号・セル番号・スート・添字は `uint8_t` とする。
 
 ```c
 bool freecell_deal(const uint8_t *deck, size_t count, uint8_t rule,
-                   gopc_state *out_state);
+                   freecell_state *out_state);
 ```
 
 `gopc_shuffle_no_joker` の出力か保存済みのデッキを渡せる。ポインタ、52枚のIDの範囲と重複、ルールIDを検証し、成功時だけ `out_state` に初期局面を書き込む。
@@ -50,7 +52,7 @@ bool freecell_deal(const uint8_t *deck, size_t count, uint8_t rule,
 | 組札へ | `freecell_can_move_to_foundation` | `freecell_do_move_to_foundation` | `state, card_id` |
 | 場札へ | `freecell_can_move_to_tableau` | `freecell_do_move_to_tableau` | `state, card_id, dest_column` |
 
-`can` は範囲外のカードID・列番号や違法手に `false` を返す。`do` は同じ引数で `can` が真になることを前提に、新しい `gopc_state` を値で返す。複数枚移動の `card_id` は移す並びの底の札を指定する。移動元の列や移す枚数は局面から求める。
+`can` は範囲外のカードID・列番号や違法手に `false` を返す。`do` は同じ引数で `can` が真になることを前提に、新しい `freecell_state` を値で返す。複数枚移動の `card_id` は移す並びの底の札を指定する。移動元の列や移す枚数は局面から求める。
 
 | 局面の参照 | 結果 |
 | --- | --- |
@@ -64,7 +66,7 @@ bool freecell_deal(const uint8_t *deck, size_t count, uint8_t rule,
 ## カードIDから位置を調べる
 
 ```c
-bool freecell_get_position(const gopc_state *state, uint8_t card_id,
+bool freecell_get_position(const freecell_state *state, uint8_t card_id,
                            freecell_position *out_position);
 ```
 
@@ -78,9 +80,29 @@ bool freecell_get_position(const gopc_state *state, uint8_t card_id,
 
 ID昇順の配札で♠6（ID `20`）を列2から列3の♦7に重ねると、`kind` は `GOPC_FREECELL_TABLEAU` のまま、`(column, index)` は `(2, 6)` から `(3, 7)` に変わる。
 
+## 全合法手の列挙
+
+`gopc/freecell_moves.h` で `freecell_move_kind` と `freecell_move` を公開する。[列挙と適用の共通仕様](architecture.md#全合法手の列挙)に従う。
+
+```c
+size_t freecell_get_legal_moves(const freecell_state *state,
+                                freecell_move *out_moves, size_t capacity);
+freecell_state freecell_do_move(const freecell_state *state, freecell_move move);
+```
+
+| `kind`（列挙順） | 対応する操作 | 手に格納する引数 |
+| --- | --- | --- |
+| `GOPC_FREECELL_MOVE_TO_CELL` | `move_to_cell` | `card_id` |
+| `GOPC_FREECELL_MOVE_TO_FOUNDATION` | `move_to_foundation` | `card_id` |
+| `GOPC_FREECELL_MOVE_TO_TABLEAU` | `move_to_tableau` | `card_id`、`dest_column` |
+
+セルへの移動では空き番号が最小のセルを自動で選ぶため、移せる札1枚につき1手となる。場札への移動は空列も移動先ごとに数え、束の移動上限を適用する。
+
+ID昇順の初期局面では、各列の先端をセルに移す8手と、♠6（ID `20`）を列3に移す1手の計9手。容量4で取得すると戻り値は9で、配列にはID `6`、`13`、`20`、`27` のセル移動が順に入る。
+
 ## 勝敗と確認例
 
 - `freecell_is_won(state)` は通常札52枚がすべて組札にあるときに真を返す。
 - `freecell_is_lost(state)` は未勝利で、現在の局面に合法手が1つもないときに真を返す。往復できる手が残っていれば対局は継続する。
-- 昇順デッキでは、列2の先端の♠6（ID `20`）を列3の♦7（ID `27`）へ移せる。移動後の `position[20]` は `8 × 7 + 3 = 59`、元の列の先端はID `19` になる。
+- 昇順デッキでは、列2の先端の♠6（ID `20`）を列3の♦7（ID `27`）へ移せる。移動後の `base.position[20]` は `8 × 7 + 3 = 59`、元の列の先端はID `19` になる。
 - 最大列の確認には、7枚配る列の先端をKにし、QからAまでを交互色で積む。底から19枚すべてを読み出せること、13枚の並びを移す際にも空き場所による上限が適用されることを確認する。
