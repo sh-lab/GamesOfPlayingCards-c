@@ -6,9 +6,21 @@
 
 #define GOPC_RULE_CALCULATION_STANDARD 0x09
 
+typedef enum calculation_position_kind {
+    GOPC_CALCULATION_TABLEAU, GOPC_CALCULATION_STOCK, GOPC_CALCULATION_WASTE,
+    GOPC_CALCULATION_FOUNDATION
+} calculation_position_kind;
+
+typedef struct calculation_position {
+    calculation_position_kind kind;
+    uint8_t column, index;
+} calculation_position;
+
 bool calculation_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *out_state);
 
 /* All functions below require a valid Calculation state. */
+bool calculation_get_position(const gopc_state *state, uint8_t card_id,
+                              calculation_position *out_position);
 uint8_t calculation_stock_count(const gopc_state *state);
 bool calculation_waste_top(const gopc_state *state, uint8_t *out_id);
 uint8_t calculation_tableau_count(const gopc_state *state, uint8_t column);

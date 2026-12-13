@@ -2,6 +2,20 @@
 #include "gopc/klondike.h"
 #include <string.h>
 
+static void check_position(const gopc_state *s, uint8_t id, klondike_position_kind kind,
+                           uint8_t column, uint8_t index, uint8_t suit, bool up)
+{
+    klondike_position p = {GOPC_KLONDIKE_FOUNDATION, 99, 99, 99, true};
+    CHECK(klondike_get_position(s, id, &p));
+    CHECK(p.kind == kind && p.column == column && p.index == index && p.suit == suit && p.face_up == up);
+    if (kind == GOPC_KLONDIKE_TABLEAU) {
+        uint8_t card;
+        bool face_up;
+        CHECK(klondike_tableau_card_at(s, p.column, p.index, &card, &face_up));
+        CHECK(card == id && face_up == p.face_up);
+    }
+}
+
 static void check_draws(uint8_t *deck, uint8_t rule)
 {
     gopc_state s;
@@ -37,6 +51,12 @@ int main(void)
         check_draws(deck, rule);
     gopc_state s;
     CHECK(klondike_deal(deck, 52, GOPC_RULE_KLONDIKE_DRAW3_UNLIMITED_REDEAL, &s));
+    check_position(&s, 51, GOPC_KLONDIKE_STOCK, 0, 23, 0, false);
+    check_position(&s, 26, GOPC_KLONDIKE_TABLEAU, 6, 5, 0, false);
+    klondike_position p = {GOPC_KLONDIKE_TABLEAU, 3, 5, 1, true};
+    CHECK(!klondike_get_position(NULL, 0, &p) && !klondike_get_position(&s, 0, NULL));
+    CHECK(!klondike_get_position(&s, 52, &p) && !klondike_get_position(&s, 255, &p));
+    CHECK(p.kind == GOPC_KLONDIKE_TABLEAU && p.column == 3 && p.index == 5 && p.suit == 1 && p.face_up);
     CHECK(!klondike_can_move_to_foundation(&s, 1)); /* hidden ace */
     CHECK(klondike_can_move_to_foundation(&s, 0));
     gopc_state next = klondike_do_move_to_foundation(&s, 0);
@@ -44,6 +64,7 @@ int main(void)
     CHECK(!klondike_can_move_to_tableau(&next, 5, 0));
     CHECK(!klondike_can_move_to_tableau(&next, 49, 0)); /* stock king */
     next = klondike_do_draw(&next);
+    check_position(&next, 50, GOPC_KLONDIKE_WASTE, 0, 1, 0, false);
     CHECK(!klondike_can_move_to_tableau(&next, 51, 0)); /* buried waste king */
     CHECK(klondike_can_move_to_tableau(&next, 49, 0));
     next = klondike_do_move_to_tableau(&next, 49, 0);
@@ -72,6 +93,8 @@ int main(void)
     next = klondike_do_move_to_tableau(&next, 5, 4);
     CHECK(next.position[4] == 0x82 && next.position[3] == 0x50);
     CHECK(next.position[5] == 0x84 && next.position[0] == 0x84);
+    check_position(&next, 5, GOPC_KLONDIKE_TABLEAU, 4, 5, 0, true);
+    check_position(&next, 4, GOPC_KLONDIKE_TABLEAU, 2, 1, 0, true);
     bool up;
     CHECK(klondike_tableau_card_at(&next, 4, 5, &id, &up) && up && id == 5);
     CHECK(!klondike_can_move_to_tableau(&next, 0, 2)); /* same color */
@@ -87,5 +110,6 @@ int main(void)
     CHECK(klondike_can_move_to_foundation(&next, 5));
     next = klondike_do_move_to_foundation(&next, 5);
     CHECK(klondike_foundation_top(&next, 1, &id) && id == 5);
+    check_position(&next, 5, GOPC_KLONDIKE_FOUNDATION, 0, 1, 1, false);
     CHECK(!klondike_can_move_to_tableau(&next, 1, 2)); /* buried foundation ace */
 }

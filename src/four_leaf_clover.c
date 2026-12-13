@@ -21,6 +21,22 @@ bool four_leaf_clover_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc
     return true;
 }
 
+bool four_leaf_clover_get_position(const gopc_state *s, uint8_t id, four_leaf_clover_position *out)
+{
+    if (!s || !out || id >= sizeof s->position)
+        return false;
+    uint8_t pos = s->position[id];
+    if (pos < SLOTS)
+        *out = (four_leaf_clover_position){.kind = GOPC_FOUR_LEAF_CLOVER_FIELD, .slot = pos};
+    else if (pos >= STOCK && pos < STOCK + CARDS - SLOTS)
+        *out = (four_leaf_clover_position){.kind = GOPC_FOUR_LEAF_CLOVER_STOCK, .index = pos - STOCK};
+    else if (pos == REMOVED)
+        *out = (four_leaf_clover_position){.kind = GOPC_FOUR_LEAF_CLOVER_REMOVED};
+    else
+        return false;
+    return true;
+}
+
 bool four_leaf_clover_field_card_at(const gopc_state *s, uint8_t slot, uint8_t *out)
 {
     if (slot < SLOTS && out)

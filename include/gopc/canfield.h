@@ -6,9 +6,21 @@
 
 #define GOPC_RULE_CANFIELD_STANDARD 0x0B
 
+typedef enum canfield_position_kind {
+    GOPC_CANFIELD_TABLEAU, GOPC_CANFIELD_RESERVE, GOPC_CANFIELD_STOCK,
+    GOPC_CANFIELD_WASTE, GOPC_CANFIELD_FOUNDATION
+} canfield_position_kind;
+
+typedef struct canfield_position {
+    canfield_position_kind kind;
+    uint8_t column, index, suit;
+} canfield_position;
+
 bool canfield_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *out_state);
 
 /* All functions below require a valid Canfield state. */
+bool canfield_get_position(const gopc_state *state, uint8_t card_id,
+                           canfield_position *out_position);
 uint8_t canfield_stock_count(const gopc_state *state);
 uint8_t canfield_waste_count(const gopc_state *state);
 uint8_t canfield_reserve_count(const gopc_state *state);

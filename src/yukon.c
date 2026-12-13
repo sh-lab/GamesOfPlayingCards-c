@@ -38,12 +38,33 @@ static uint8_t child(const gopc_state *s, uint8_t link)
     return OUTSIDE;
 }
 
-static uint8_t column_of(const gopc_state *s, uint8_t id)
+static uint8_t column_of(const gopc_state *s, uint8_t id, uint8_t *out_index)
 {
     uint8_t link = s->position[id] & LINK_MASK;
-    while (link < CARDS)
+    uint8_t index = 0;
+    while (link < CARDS) {
         link = s->position[link] & LINK_MASK;
+        ++index;
+    }
+    if (out_index)
+        *out_index = index;
     return link - BOTTOM;
+}
+
+bool yukon_get_position(const gopc_state *s, uint8_t id, yukon_position *out)
+{
+    if (!s || !out || id >= CARDS || s->position[id] == OUTSIDE)
+        return false;
+    if (s->position[id] == FOUNDATION) {
+        *out = (yukon_position){.kind = GOPC_YUKON_FOUNDATION, .suit = gopc_card_suit(id),
+                                .index = gopc_card_rank(id) - GOPC_RANK_A};
+    } else {
+        uint8_t index;
+        uint8_t column = column_of(s, id, &index);
+        *out = (yukon_position){.kind = GOPC_YUKON_TABLEAU, .column = column, .index = index,
+                                .face_up = !(s->position[id] & FACE_DOWN)};
+    }
+    return true;
 }
 
 /* Either the top card ID or the empty column's bottom marker. */
@@ -143,7 +164,7 @@ static bool fits(const gopc_state *s, uint8_t id, uint8_t link)
 bool yukon_can_move_to_tableau(const gopc_state *s, uint8_t id, uint8_t dest)
 {
     return id < CARDS && dest < COLUMNS && s->position[id] < FOUNDATION &&
-           column_of(s, id) != dest && fits(s, id, destination_link(s, dest));
+           column_of(s, id, NULL) != dest && fits(s, id, destination_link(s, dest));
 }
 
 gopc_state yukon_do_move_to_tableau(const gopc_state *s, uint8_t id, uint8_t dest)
@@ -174,7 +195,7 @@ bool yukon_is_lost(const gopc_state *s)
     for (uint8_t id = 0; id < CARDS; ++id) {
         if (s->position[id] >= FOUNDATION)
             continue;
-        uint8_t src = column_of(s, id);
+        uint8_t src = column_of(s, id, NULL);
         for (uint8_t dest = 0; dest < COLUMNS; ++dest)
             if (src != dest && fits(s, id, links[dest]))
                 return false;

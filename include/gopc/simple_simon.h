@@ -6,9 +6,20 @@
 
 #define GOPC_RULE_SIMPLE_SIMON_STANDARD 0x0E
 
+typedef enum simple_simon_position_kind {
+    GOPC_SIMPLE_SIMON_TABLEAU, GOPC_SIMPLE_SIMON_FOUNDATION
+} simple_simon_position_kind;
+
+typedef struct simple_simon_position {
+    simple_simon_position_kind kind;
+    uint8_t column, index, suit;
+} simple_simon_position;
+
 bool simple_simon_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *out_state);
 
 /* All functions below require a valid Simple Simon state. */
+bool simple_simon_get_position(const gopc_state *state, uint8_t card_id,
+                               simple_simon_position *out_position);
 uint8_t simple_simon_tableau_count(const gopc_state *state, uint8_t column);
 bool simple_simon_tableau_card_at(const gopc_state *state, uint8_t column, uint8_t index,
                                   uint8_t *out_id);

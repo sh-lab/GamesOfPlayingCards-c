@@ -97,6 +97,33 @@ static uint8_t rank_at(uint8_t column, uint8_t count)
     return ((column + 1) * count - 1) % 13 + 1;
 }
 
+bool calculation_get_position(const gopc_state *s, uint8_t id, calculation_position *out)
+{
+    if (!s || !out || id >= CARDS)
+        return false;
+    uint8_t pos = s->position[id];
+    calculation_position result = {0};
+    if (pos < STOCK) {
+        result.kind = GOPC_CALCULATION_TABLEAU;
+        result.column = pos % COLUMNS;
+        result.index = pos / COLUMNS;
+    } else if (pos < WASTE) {
+        result.kind = GOPC_CALCULATION_STOCK;
+        result.index = pos - STOCK;
+    } else if (pos == WASTE) {
+        result.kind = GOPC_CALCULATION_WASTE;
+    } else if (pos >= FOUNDATION && pos < FOUNDATION + COLUMNS) {
+        result.kind = GOPC_CALCULATION_FOUNDATION;
+        result.column = pos - FOUNDATION;
+        while (rank_at(result.column, result.index + 1) != gopc_card_rank(id))
+            ++result.index;
+    } else {
+        return false;
+    }
+    *out = result;
+    return true;
+}
+
 bool calculation_foundation_top(const gopc_state *s, uint8_t column, uint8_t *out_id)
 {
     if (!out_id || column >= COLUMNS)

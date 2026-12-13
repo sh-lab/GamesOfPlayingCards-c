@@ -175,6 +175,39 @@ static bool tableau_bottom(uint8_t pos)
     return pos >= TABLEAU && pos < TABLEAU + COLUMNS;
 }
 
+bool canfield_get_position(const gopc_state *s, uint8_t id, canfield_position *out)
+{
+    if (!s || !out || id >= CARDS)
+        return false;
+    uint8_t pos = s->position[id];
+    canfield_position result = {0};
+    if (pos < CARDS || tableau_bottom(pos)) {
+        result.kind = GOPC_CANFIELD_TABLEAU;
+        while (pos < CARDS) {
+            ++result.index;
+            pos = s->position[pos];
+        }
+        result.column = pos - TABLEAU;
+    } else if (pos >= RESERVE && pos < RESERVE + RESERVE_SIZE) {
+        result.kind = GOPC_CANFIELD_RESERVE;
+        result.index = pos - RESERVE;
+    } else if (pos >= STOCK && pos < STOCK + STOCK_SIZE) {
+        result.kind = GOPC_CANFIELD_STOCK;
+        result.index = pos - STOCK;
+    } else if (pos >= WASTE && pos < WASTE + STOCK_SIZE) {
+        result.kind = GOPC_CANFIELD_WASTE;
+        result.index = pos - WASTE;
+    } else if (pos == BASE || pos == FOUNDATION) {
+        result.kind = GOPC_CANFIELD_FOUNDATION;
+        result.suit = gopc_card_suit(id);
+        result.index = (gopc_card_rank(id) + 13 - canfield_foundation_base_rank(s)) % 13;
+    } else {
+        return false;
+    }
+    *out = result;
+    return true;
+}
+
 bool canfield_can_move_to_foundation(const gopc_state *s, uint8_t id)
 {
     if (id >= CARDS)

@@ -85,6 +85,9 @@ int main(void)
     CHECK(!freecell_can_move_to_foundation(&s, 0));
     CHECK(freecell_can_move_to_tableau(&s, 20, 3));
     gopc_state next = freecell_do_move_to_tableau(&s, 20, 3);
+    freecell_position p;
+    CHECK(freecell_get_position(&next, 20, &p) && p.kind == GOPC_FREECELL_TABLEAU);
+    CHECK(p.column == 3 && p.index == 7);
     CHECK(memcmp(&s, &original, sizeof s) == 0 && next.position[20] == 59);
     CHECK(freecell_tableau_card_at(&next, 2, 5, &id) && id == 19);
 
@@ -92,6 +95,8 @@ int main(void)
         CHECK(freecell_can_move_to_cell(&s, 6 - i));
         s = freecell_do_move_to_cell(&s, 6 - i);
         CHECK(freecell_cell_card(&s, i, &id) && id == 6 - i);
+        CHECK(freecell_get_position(&s, id, &p) && p.kind == GOPC_FREECELL_CELL && p.cell == i);
+        CHECK(p.column == 0 && p.index == 0 && p.suit == 0);
     }
     CHECK(!freecell_can_move_to_cell(&s, 2));
     CHECK(!freecell_can_move_to_foundation(&s, 6));
@@ -103,6 +108,9 @@ int main(void)
     CHECK(freecell_can_move_to_foundation(&s, 6));
     s = freecell_do_move_to_foundation(&s, 6);
     CHECK(freecell_foundation_top(&s, 2, &id) && id == 6);
+    CHECK(freecell_get_position(&s, 6, &p) && p.kind == GOPC_FREECELL_FOUNDATION);
+    CHECK(p.suit == 2 && p.index == 1 && p.cell == 0 && p.column == 0);
+    CHECK(freecell_get_position(&s, 2, &p) && p.kind == GOPC_FREECELL_FOUNDATION && p.index == 0);
     CHECK(freecell_can_move_to_cell(&s, 20));
     s = freecell_do_move_to_cell(&s, 20);
     CHECK(freecell_cell_card(&s, 0, &id) && id == 20);

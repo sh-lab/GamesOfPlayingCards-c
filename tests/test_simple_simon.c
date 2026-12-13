@@ -21,11 +21,17 @@ int main(void)
     CHECK(simple_simon_deal(deck, 52, GOPC_RULE_SIMPLE_SIMON_STANDARD, &s));
     CHECK(s.rule == GOPC_RULE_SIMPLE_SIMON_STANDARD && s.position[52] == 255 && s.position[53] == 255);
     uint8_t n = 0;
+    simple_simon_position p = {.kind = GOPC_SIMPLE_SIMON_FOUNDATION, .column = 3, .index = 7, .suit = 1};
+    CHECK(!simple_simon_get_position(NULL, 0, &p) && !simple_simon_get_position(&s, 0, NULL));
+    CHECK(!simple_simon_get_position(&s, 52, &p) && !simple_simon_get_position(&s, 54, &p));
+    CHECK(p.kind == GOPC_SIMPLE_SIMON_FOUNDATION && p.column == 3 && p.index == 7 && p.suit == 1);
     for (uint8_t col = 0; col < 10; ++col) {
         CHECK(simple_simon_tableau_count(&s, col) == heights[col]);
         for (uint8_t d = 0; d < heights[col]; ++d) {
             CHECK(simple_simon_tableau_card_at(&s, col, d, &id) && id == n++);
             CHECK(s.position[id] == 10 * d + col);
+            CHECK(simple_simon_get_position(&s, id, &p) && p.kind == GOPC_SIMPLE_SIMON_TABLEAU);
+            CHECK(p.column == col && p.index == d && p.suit == 0);
         }
         CHECK(!simple_simon_tableau_card_at(&s, col, heights[col], &id));
     }
@@ -52,6 +58,8 @@ int main(void)
     gopc_state next = simple_simon_do_move_to_tableau(&s, 24, 1);
     CHECK(simple_simon_tableau_count(&s, 0) == 8 && simple_simon_tableau_count(&next, 0) == 5);
     CHECK(next.position[24] == 81 && next.position[20] == 91 && next.position[16] == 101);
+    CHECK(simple_simon_get_position(&next, 16, &p) && p.kind == GOPC_SIMPLE_SIMON_TABLEAU);
+    CHECK(p.column == 1 && p.index == 10);
     place(deck, 6, 21);
     CHECK(simple_simon_deal(deck, 52, s.rule, &s) && !simple_simon_can_move_to_tableau(&s, 24, 1));
     place(deck, 6, 12);
@@ -78,6 +86,10 @@ int main(void)
         next.position[4 * i + 1] = (12 - i) * 10 + 1;
     CHECK(!simple_simon_is_won(&next) && simple_simon_can_move_to_foundation(&next, 49));
     next = simple_simon_do_move_to_foundation(&next, 49);
+    for (uint8_t i = 0; i < 13; ++i) {
+        CHECK(simple_simon_get_position(&next, 49 - 4 * i, &p) && p.kind == GOPC_SIMPLE_SIMON_FOUNDATION);
+        CHECK(p.index == i && p.suit == 1 && p.column == 0);
+    }
     CHECK(simple_simon_is_won(&next) && !simple_simon_is_lost(&next));
 
     /* Tips A,3,5,7,9 of each suit. Opposite suits beneath prevent moving bundles. */

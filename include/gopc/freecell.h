@@ -6,9 +6,20 @@
 
 #define GOPC_RULE_FREECELL_STANDARD 0x05
 
+typedef enum freecell_position_kind {
+    GOPC_FREECELL_TABLEAU, GOPC_FREECELL_CELL, GOPC_FREECELL_FOUNDATION
+} freecell_position_kind;
+
+typedef struct freecell_position {
+    freecell_position_kind kind;
+    uint8_t column, index, cell, suit;
+} freecell_position;
+
 bool freecell_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *out_state);
 
 /* All functions below require a valid FreeCell state. */
+bool freecell_get_position(const gopc_state *state, uint8_t card_id,
+                           freecell_position *out_position);
 uint8_t freecell_tableau_count(const gopc_state *state, uint8_t column);
 bool freecell_tableau_card_at(const gopc_state *state, uint8_t column, uint8_t index,
                              uint8_t *out_card_id);

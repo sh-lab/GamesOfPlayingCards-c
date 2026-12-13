@@ -2,11 +2,30 @@
 #include "gopc/canfield.h"
 #include <string.h>
 
+static void check_position(const gopc_state *s, uint8_t id, canfield_position_kind kind,
+                           uint8_t column, uint8_t index, uint8_t suit)
+{
+    canfield_position p = {GOPC_CANFIELD_WASTE, 99, 99, 99};
+    CHECK(canfield_get_position(s, id, &p));
+    CHECK(p.kind == kind && p.column == column && p.index == index && p.suit == suit);
+    if (kind == GOPC_CANFIELD_TABLEAU) {
+        uint8_t card;
+        CHECK(canfield_tableau_card_at(s, p.column, p.index, &card) && card == id);
+    }
+}
+
 static void check_deal_and_draw(uint8_t *deck)
 {
     gopc_state s;
     uint8_t id = 255;
     CHECK(canfield_deal(deck, 52, GOPC_RULE_CANFIELD_STANDARD, &s));
+    check_position(&s, 8, GOPC_CANFIELD_RESERVE, 0, 8, 0);
+    check_position(&s, 13, GOPC_CANFIELD_FOUNDATION, 0, 0, 1);
+    check_position(&s, 51, GOPC_CANFIELD_STOCK, 0, 33, 0);
+    canfield_position p = {GOPC_CANFIELD_TABLEAU, 3, 5, 1};
+    CHECK(!canfield_get_position(NULL, 0, &p) && !canfield_get_position(&s, 0, NULL));
+    CHECK(!canfield_get_position(&s, 53, &p) && !canfield_get_position(&s, 255, &p));
+    CHECK(p.kind == GOPC_CANFIELD_TABLEAU && p.column == 3 && p.index == 5 && p.suit == 1);
     CHECK(s.position[52] == 255 && s.position[53] == 255 && canfield_foundation_base_rank(&s) == 4);
     CHECK(canfield_stock_count(&s) == 34 && canfield_reserve_count(&s) == 13 && !canfield_waste_count(&s));
     CHECK(!canfield_waste_top(&s, &id) && id == 255 && !canfield_can_redeal(&s));
@@ -42,6 +61,7 @@ static void check_deal_and_draw(uint8_t *deck)
         if (canfield_waste_count(&s) == 3)
             CHECK(canfield_waste_top(&s, &id) && id == 49 && s.position[51] == 0x90 && s.position[50] == 0x91);
     } while (canfield_can_draw(&s));
+    check_position(&s, 50, GOPC_CANFIELD_WASTE, 0, 1, 0);
     CHECK(canfield_waste_count(&s) == 34 && canfield_waste_top(&s, &id) && id == 18);
     CHECK(canfield_can_redeal(&s));
     s = canfield_do_redeal(&s);
@@ -73,10 +93,12 @@ static void check_tableau(uint8_t *deck)
     CHECK(canfield_can_move_to_tableau(&s, 44, 1));
     s = canfield_do_move_to_tableau(&s, 44, 1);
     CHECK(s.position[44] == 49 && s.position[2] == 0x42);
+    check_position(&s, 44, GOPC_CANFIELD_TABLEAU, 1, 1, 0);
     CHECK(canfield_can_move_to_tableau(&s, 49, 0));
     s = canfield_do_move_to_tableau(&s, 49, 0);
     CHECK(canfield_tableau_count(&s, 0) == 3 && canfield_tableau_card_at(&s, 0, 2, &id) && id == 44);
     CHECK(s.position[49] == 0 && s.position[51] == 0x41);
+    check_position(&s, 44, GOPC_CANFIELD_TABLEAU, 0, 2, 0);
     CHECK(!canfield_can_move_to_tableau(&s, 49, 2)); /* Cannot take a middle suffix onto another ace. */
     CHECK(!canfield_can_move_to_tableau(&s, 0, 0));
     CHECK(canfield_can_move_to_tableau(&s, 0, 3));
@@ -134,6 +156,7 @@ static void check_wrap_and_win(void)
     s = canfield_do_move_to_tableau(&s, 0, 2);
     CHECK(canfield_can_move_to_foundation(&s, 0) && !canfield_is_lost(&s));
     s = canfield_do_move_to_foundation(&s, 0);
+    check_position(&s, 0, GOPC_CANFIELD_FOUNDATION, 0, 12, 0);
     CHECK(canfield_foundation_top(&s, 0, &id) && id == 0 && canfield_foundation_base_rank(&s) == 2);
     CHECK(canfield_is_won(&s) && !canfield_is_lost(&s));
 }

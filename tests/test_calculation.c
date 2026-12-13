@@ -2,6 +2,18 @@
 #include "gopc/calculation.h"
 #include <string.h>
 
+static void check_position(const gopc_state *s, uint8_t id, calculation_position_kind kind,
+                           uint8_t column, uint8_t index)
+{
+    calculation_position p = {GOPC_CALCULATION_STOCK, 99, 99};
+    CHECK(calculation_get_position(s, id, &p));
+    CHECK(p.kind == kind && p.column == column && p.index == index);
+    if (kind == GOPC_CALCULATION_TABLEAU) {
+        uint8_t card;
+        CHECK(calculation_tableau_card_at(s, p.column, p.index, &card) && card == id);
+    }
+}
+
 static void check_deal_and_blocked_column(void)
 {
     uint8_t deck[52], id = 0, rank = 0;
@@ -9,6 +21,12 @@ static void check_deal_and_blocked_column(void)
         deck[i] = i;
     gopc_state s;
     CHECK(calculation_deal(deck, 52, GOPC_RULE_CALCULATION_STANDARD, &s));
+    check_position(&s, 51, GOPC_CALCULATION_STOCK, 0, 46);
+    check_position(&s, 1, GOPC_CALCULATION_WASTE, 0, 0);
+    calculation_position p = {GOPC_CALCULATION_TABLEAU, 3, 5};
+    CHECK(!calculation_get_position(NULL, 0, &p) && !calculation_get_position(&s, 0, NULL));
+    CHECK(!calculation_get_position(&s, 52, &p) && !calculation_get_position(&s, 54, &p));
+    CHECK(p.kind == GOPC_CALCULATION_TABLEAU && p.column == 3 && p.index == 5);
     CHECK(s.position[52] == 255 && s.position[53] == 255);
     for (uint8_t col = 0; col < 4; ++col) {
         CHECK(calculation_foundation_top(&s, col, &id) && id == 4 * col);
@@ -46,6 +64,7 @@ static void check_deal_and_blocked_column(void)
         }
     }
     CHECK(calculation_tableau_card_at(&s, 3, 47, &id) && id == 2);
+    check_position(&s, id, GOPC_CALCULATION_TABLEAU, 3, 47);
     CHECK(!calculation_tableau_card_at(&s, 3, 48, &id) && !calculation_tableau_card_at(&s, 4, 0, &id));
     CHECK(!calculation_tableau_card_at(&s, 3, 255, &id) && id == 2);
     CHECK(!calculation_can_move_to_foundation(&s, 5, 0));
@@ -80,6 +99,7 @@ static void check_winning_deal(void)
             CHECK(!calculation_is_lost(&s) && calculation_can_move_to_foundation(&s, id, col));
         }
         s = calculation_do_move_to_foundation(&s, id, col);
+        check_position(&s, id, GOPC_CALCULATION_FOUNDATION, col, i % 12 + 1);
         CHECK(calculation_foundation_top(&s, col, &id) && id == order[i]);
         if (rank == 13)
             CHECK(!calculation_next_rank(&s, col, &rank) && rank == 13);

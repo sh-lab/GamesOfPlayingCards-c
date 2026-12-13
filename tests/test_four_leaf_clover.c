@@ -30,6 +30,21 @@ int main(void)
     CHECK(!four_leaf_clover_can_remove(&s, (uint8_t[]){255, 22}, 2));
     CHECK(!four_leaf_clover_can_remove(&s, NULL, 2) && !four_leaf_clover_can_remove(&s, pair, 6));
     gopc_state next = four_leaf_clover_do_remove(&s, pair, 2);
+    four_leaf_clover_position pos;
+    for (uint8_t i = 0; i < 2; ++i) {
+        CHECK(four_leaf_clover_get_position(&s, 16 + i, &pos) &&
+              pos.kind == GOPC_FOUR_LEAF_CLOVER_STOCK && pos.index == i);
+        CHECK(four_leaf_clover_get_position(&next, 16 + i, &pos) &&
+              pos.kind == GOPC_FOUR_LEAF_CLOVER_FIELD && pos.index == 0);
+        CHECK(four_leaf_clover_field_card_at(&next, pos.slot, &id) && id == 16 + i);
+        CHECK(four_leaf_clover_get_position(&next, pair[i], &pos) &&
+              pos.kind == GOPC_FOUR_LEAF_CLOVER_REMOVED && !pos.slot && !pos.index);
+    }
+    CHECK(four_leaf_clover_get_position(&next, 18, &pos) &&
+          pos.kind == GOPC_FOUR_LEAF_CLOVER_STOCK && pos.index == 0);
+    CHECK(!four_leaf_clover_get_position(&next, 36, &pos) && !four_leaf_clover_get_position(&next, 53, &pos));
+    CHECK(!four_leaf_clover_get_position(&next, 54, &pos) && !four_leaf_clover_get_position(NULL, 0, &pos));
+    CHECK(!four_leaf_clover_get_position(&next, 0, NULL) && pos.kind == GOPC_FOUR_LEAF_CLOVER_STOCK);
     CHECK(next.position[16] == 2 && next.position[17] == 9 && next.position[18] == 0x20);
     CHECK(s.position[22] == 2 && four_leaf_clover_stock_count(&next) == 30);
 

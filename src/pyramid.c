@@ -55,6 +55,38 @@ uint8_t pyramid_stock_count(const gopc_state *s)
     return pile_count(s, STOCK);
 }
 
+static uint8_t field_row(uint8_t pos)
+{
+    uint8_t row = 0;
+    while ((row + 1) * (row + 2) / 2 <= pos)
+        ++row;
+    return row;
+}
+
+bool pyramid_get_position(const gopc_state *s, uint8_t id, pyramid_position *out)
+{
+    if (!s || !out || id >= CARDS)
+        return false;
+    uint8_t pos = s->position[id];
+    if (pos < FIELD) {
+        uint8_t row = field_row(pos);
+        *out = (pyramid_position){.kind = GOPC_PYRAMID_FIELD, .row = row,
+                                  .column = pos - row * (row + 1) / 2};
+    } else if (pos >= STOCK && pos < STOCK + 24)
+        *out = (pyramid_position){.kind = GOPC_PYRAMID_STOCK, .index = pos - STOCK};
+    else if (pos >= DISCARD && pos < DISCARD + 24)
+        *out = (pyramid_position){.kind = GOPC_PYRAMID_DISCARD, .index = pos - DISCARD};
+    else if (pos == HAND)
+        *out = (pyramid_position){.kind = GOPC_PYRAMID_HAND};
+    else if (pos == JOKER || pos == JOKER + 1)
+        *out = (pyramid_position){.kind = GOPC_PYRAMID_JOKER, .slot = pos - JOKER};
+    else if (pos == REMOVED)
+        *out = (pyramid_position){.kind = GOPC_PYRAMID_REMOVED};
+    else
+        return false;
+    return true;
+}
+
 bool pyramid_field_card_at(const gopc_state *s, uint8_t row, uint8_t column, uint8_t *out)
 {
     return row < 7 && column <= row && read_card(s, row * (row + 1) / 2 + column, out);
@@ -89,9 +121,7 @@ bool pyramid_can_select_for_remove(const gopc_state *s, uint8_t id)
         return false;
     if (pos >= 21)
         return true;
-    unsigned row = 0;
-    while ((row + 1) * (row + 2) / 2 <= pos)
-        ++row;
+    uint8_t row = field_row(pos);
     return !read_card(s, pos + row + 1, &other) && !read_card(s, pos + row + 2, &other);
 }
 

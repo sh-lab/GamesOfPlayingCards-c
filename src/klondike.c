@@ -69,6 +69,42 @@ uint8_t klondike_stock_count(const gopc_state *s)
     return count_range(s, STOCK, STOCK_CAPACITY);
 }
 
+bool klondike_get_position(const gopc_state *s, uint8_t id, klondike_position *out)
+{
+    if (!s || !out || id >= CARDS)
+        return false;
+    uint8_t pos = s->position[id];
+    klondike_position result = {0};
+    if (pos < STOCK + STOCK_CAPACITY) {
+        result.kind = GOPC_KLONDIKE_STOCK;
+        result.index = pos - STOCK;
+    } else if (pos >= WASTE && pos < WASTE + STOCK_CAPACITY) {
+        result.kind = GOPC_KLONDIKE_WASTE;
+        result.index = pos - WASTE;
+    } else if (pos >= HIDDEN && pos < hidden_base(COLUMNS)) {
+        result.kind = GOPC_KLONDIKE_TABLEAU;
+        result.column = (pos - HIDDEN) / 8;
+        result.index = (pos - HIDDEN) % 8;
+    } else if (is_face_up(pos)) {
+        result.kind = GOPC_KLONDIKE_TABLEAU;
+        result.face_up = true;
+        result.column = pos - FACE_UP;
+        result.index = count_range(s, hidden_base(result.column), result.column);
+        /* Within a valid column, larger face-up IDs have larger ranks. */
+        for (uint8_t card = id + 1; card < CARDS; ++card)
+            if (s->position[card] == pos)
+                ++result.index;
+    } else if (pos == FOUNDATION) {
+        result.kind = GOPC_KLONDIKE_FOUNDATION;
+        result.index = gopc_card_rank(id) - 1;
+        result.suit = gopc_card_suit(id);
+    } else {
+        return false;
+    }
+    *out = result;
+    return true;
+}
+
 bool klondike_waste_top(const gopc_state *s, uint8_t *id)
 {
     uint8_t n = count_range(s, WASTE, STOCK_CAPACITY);

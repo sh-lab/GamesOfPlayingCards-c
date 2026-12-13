@@ -35,6 +35,20 @@ static uint8_t card_at(const gopc_state *s, uint8_t pos)
     return OUTSIDE;
 }
 
+bool beleaguered_castle_get_position(const gopc_state *s, uint8_t id, beleaguered_castle_position *out)
+{
+    if (!s || !out || id >= CARDS || s->position[id] == OUTSIDE)
+        return false;
+    uint8_t pos = s->position[id];
+    if (pos == FOUNDATION)
+        *out = (beleaguered_castle_position){.kind = GOPC_BELEAGUERED_CASTLE_FOUNDATION,
+            .suit = gopc_card_suit(id), .index = gopc_card_rank(id) - GOPC_RANK_A};
+    else
+        *out = (beleaguered_castle_position){.kind = GOPC_BELEAGUERED_CASTLE_TABLEAU,
+            .column = pos % COLUMNS, .index = pos / COLUMNS};
+    return true;
+}
+
 uint8_t beleaguered_castle_tableau_count(const gopc_state *s, uint8_t column)
 {
     uint8_t n = 0;

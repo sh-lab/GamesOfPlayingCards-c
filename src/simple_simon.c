@@ -24,6 +24,20 @@ bool simple_simon_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_sta
     return true;
 }
 
+bool simple_simon_get_position(const gopc_state *s, uint8_t id, simple_simon_position *out)
+{
+    if (!s || !out || id >= CARDS || s->position[id] == OUTSIDE)
+        return false;
+    uint8_t pos = s->position[id];
+    if (pos == FOUNDATION)
+        *out = (simple_simon_position){.kind = GOPC_SIMPLE_SIMON_FOUNDATION, .suit = gopc_card_suit(id),
+                                       .index = GOPC_RANK_K - gopc_card_rank(id)};
+    else
+        *out = (simple_simon_position){.kind = GOPC_SIMPLE_SIMON_TABLEAU, .column = pos % COLUMNS,
+                                       .index = pos / COLUMNS};
+    return true;
+}
+
 uint8_t simple_simon_tableau_count(const gopc_state *s, uint8_t column)
 {
     uint8_t n = 0;

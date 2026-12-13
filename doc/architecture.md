@@ -39,9 +39,9 @@ typedef struct gopc_state {
 
 ## カードIDから位置を調べる
 
-各ゲームの公開ヘッダーに `<ゲーム名>_get_position` を追加する予定。既存の `tableau_card_at` などは場所からカードIDを取得する。新しい関数はカードIDから、その札がある場所と並び順を取得する。裏札や山の途中の札も対象にする。
+各ゲームの公開ヘッダーにある `<ゲーム名>_get_position` は、カードIDからその札がある場所と並び順を取得する。裏札や山の途中の札も対象にする。逆に、既存の `tableau_card_at` などは場所からカードIDを取得する。
 
-例えば[フリーセル](freecell.md#カードidから位置を調べる)では次の形にする。
+例えば[フリーセル](freecell.md#カードidから位置を調べる)では次の関数を使う。
 
 ```c
 bool freecell_get_position(const gopc_state *state, uint8_t card_id,

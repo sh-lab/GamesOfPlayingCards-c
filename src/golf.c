@@ -47,6 +47,22 @@ bool golf_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *out_
     return true;
 }
 
+bool golf_get_position(const gopc_state *s, uint8_t id, golf_position *out)
+{
+    if (!s || !out || id >= CARDS)
+        return false;
+    uint8_t pos = s->position[id];
+    if (pos < TABLEAU_SIZE)
+        *out = (golf_position){.kind = GOPC_GOLF_TABLEAU, .column = pos / HEIGHT, .index = pos % HEIGHT};
+    else if (pos >= STOCK && pos < HAND)
+        *out = (golf_position){.kind = GOPC_GOLF_STOCK, .index = pos - STOCK};
+    else if (pos >= HAND && pos < HAND + CARDS)
+        *out = (golf_position){.kind = GOPC_GOLF_HAND, .index = pos - HAND};
+    else
+        return false;
+    return true;
+}
+
 uint8_t golf_stock_count(const gopc_state *s)
 {
     return count_range(s, STOCK, HAND);

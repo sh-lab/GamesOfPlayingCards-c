@@ -10,8 +10,15 @@ int main(void)
     gopc_state s;
     CHECK(beleaguered_castle_deal(deck, 52, GOPC_RULE_BELEAGUERED_CASTLE_STANDARD, &s));
     CHECK(s.rule == GOPC_RULE_BELEAGUERED_CASTLE_STANDARD && s.position[52] == 255 && s.position[53] == 255);
-    for (uint8_t suit = 0; suit < 4; ++suit)
+    beleaguered_castle_position p = {.kind = GOPC_BELEAGUERED_CASTLE_FOUNDATION, .column = 2, .index = 7, .suit = 1};
+    CHECK(!beleaguered_castle_get_position(NULL, 0, &p) && !beleaguered_castle_get_position(&s, 0, NULL));
+    CHECK(!beleaguered_castle_get_position(&s, 53, &p) && !beleaguered_castle_get_position(&s, 54, &p));
+    CHECK(p.kind == GOPC_BELEAGUERED_CASTLE_FOUNDATION && p.column == 2 && p.index == 7 && p.suit == 1);
+    for (uint8_t suit = 0; suit < 4; ++suit) {
         CHECK(beleaguered_castle_foundation_top(&s, suit, &id) && id == suit);
+        CHECK(beleaguered_castle_get_position(&s, id, &p) && p.kind == GOPC_BELEAGUERED_CASTLE_FOUNDATION);
+        CHECK(p.suit == suit && p.index == 0 && p.column == 0);
+    }
     uint8_t n = 0;
     for (uint8_t col = 0; col < 8; ++col) {
         CHECK(beleaguered_castle_tableau_count(&s, col) == 6);
@@ -20,6 +27,8 @@ int main(void)
                 ++n;
             CHECK(beleaguered_castle_tableau_card_at(&s, col, d, &id) && id == deck[n++]);
             CHECK(s.position[id] == d * 8 + col);
+            CHECK(beleaguered_castle_get_position(&s, id, &p) && p.kind == GOPC_BELEAGUERED_CASTLE_TABLEAU);
+            CHECK(p.column == col && p.index == d && p.suit == 0);
         }
     }
     id = 200;
@@ -50,6 +59,8 @@ int main(void)
     CHECK(beleaguered_castle_can_move_to_tableau(&s, 20, 1));
     gopc_state next = beleaguered_castle_do_move_to_tableau(&s, 20, 1);
     CHECK(s.position[20] == 40 && next.position[20] == 49);
+    CHECK(beleaguered_castle_get_position(&next, 20, &p) && p.kind == GOPC_BELEAGUERED_CASTLE_TABLEAU);
+    CHECK(p.column == 1 && p.index == 6);
     CHECK(beleaguered_castle_tableau_count(&next, 0) == 5 && beleaguered_castle_tableau_count(&next, 1) == 7);
 
     memset(s.position, 0xB0, 52);
@@ -63,6 +74,8 @@ int main(void)
     CHECK(beleaguered_castle_foundation_top(&s, 0, &id) && id == 44);
     CHECK(beleaguered_castle_can_move_to_foundation(&s, 48));
     s = beleaguered_castle_do_move_to_foundation(&s, 48);
+    CHECK(beleaguered_castle_get_position(&s, 44, &p) && p.kind == GOPC_BELEAGUERED_CASTLE_FOUNDATION);
+    CHECK(p.suit == 0 && p.index == 11 && p.column == 0);
     CHECK(beleaguered_castle_is_won(&s) && !beleaguered_castle_is_lost(&s));
 
     /* Deal four kings and four tens at the tips with the twos buried. */

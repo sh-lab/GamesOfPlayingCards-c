@@ -35,6 +35,22 @@ bool freecell_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *
     return true;
 }
 
+bool freecell_get_position(const gopc_state *s, uint8_t id, freecell_position *out)
+{
+    if (!s || !out || id >= CARDS || s->position[id] == OUTSIDE)
+        return false;
+    uint8_t pos = s->position[id];
+    if (pos == FOUNDATION)
+        *out = (freecell_position){.kind = GOPC_FREECELL_FOUNDATION, .suit = gopc_card_suit(id),
+                                   .index = gopc_card_rank(id) - GOPC_RANK_A};
+    else if (pos >= CELL)
+        *out = (freecell_position){.kind = GOPC_FREECELL_CELL, .cell = pos - CELL};
+    else
+        *out = (freecell_position){.kind = GOPC_FREECELL_TABLEAU, .column = pos % COLUMNS,
+                                   .index = pos / COLUMNS};
+    return true;
+}
+
 uint8_t freecell_tableau_count(const gopc_state *s, uint8_t column)
 {
     uint8_t n = 0;

@@ -57,6 +57,14 @@ int main(void)
         deck[i + 2] = i;
     gopc_state s;
     CHECK(pyramid_deal(deck, 54, GOPC_RULE_PYRAMID_STANDARD, &s));
+    pyramid_position pos;
+    for (uint8_t card = 0; card < 28; ++card) {
+        CHECK(pyramid_get_position(&s, card, &pos) && pos.kind == GOPC_PYRAMID_FIELD);
+        CHECK(pyramid_field_card_at(&s, pos.row, pos.column, &id) && id == card);
+    }
+    CHECK(pyramid_get_position(&s, 53, &pos) && pos.kind == GOPC_PYRAMID_JOKER && pos.slot == 1);
+    CHECK(!pyramid_get_position(&s, 54, &pos) && !pyramid_get_position(NULL, 0, &pos));
+    CHECK(!pyramid_get_position(&s, 0, NULL) && pos.kind == GOPC_PYRAMID_JOKER && pos.slot == 1);
     CHECK(pyramid_field_card_at(&s, 5, 0, &id) && id == 15);
     CHECK(pyramid_joker_at(&s, 0, &id) && id == 52);
     CHECK(!pyramid_field_card_at(&s, 7, 0, &id) && id == 52);
@@ -65,6 +73,9 @@ int main(void)
     CHECK(pyramid_can_remove_pair(&s, 21, 24) && !pyramid_can_remove_pair(&s, 21, 22));
     CHECK(!pyramid_can_remove_pair(&s, 52, 15) && pyramid_can_remove_pair(&s, 52, 21));
     gopc_state next = pyramid_do_remove_pair(&s, 52, 21);
+    CHECK(pyramid_get_position(&next, 52, &pos) && pos.kind == GOPC_PYRAMID_REMOVED);
+    CHECK(pyramid_get_position(&next, 21, &pos) && pos.kind == GOPC_PYRAMID_REMOVED &&
+          !pos.row && !pos.column && !pos.slot && !pos.index);
     CHECK(!pyramid_can_select_for_remove(&next, 15) && pyramid_can_select_for_remove(&s, 21));
     next = pyramid_do_remove_pair(&next, 53, 22);
     CHECK(pyramid_can_select_for_remove(&next, 15));
@@ -73,12 +84,15 @@ int main(void)
     CHECK(pyramid_can_remove_king(&next, 51));
     next = pyramid_do_draw(&next);
     CHECK(pyramid_hand_card(&next, &id) && id == 50);
+    CHECK(pyramid_get_position(&next, 50, &pos) && pos.kind == GOPC_PYRAMID_HAND);
+    CHECK(pyramid_get_position(&next, 51, &pos) && pos.kind == GOPC_PYRAMID_DISCARD && pos.index == 0);
     CHECK(pyramid_discard_top(&next, &id) && id == 51);
     CHECK(pyramid_stock_count(&s) == 24 && pyramid_stock_count(&next) == 22);
     while (pyramid_can_draw(&next))
         next = pyramid_do_draw(&next);
     CHECK(!pyramid_can_select_for_remove(&next, 51) && pyramid_can_redeal(&next));
     next = pyramid_do_redeal(&next);
+    CHECK(pyramid_get_position(&next, 51, &pos) && pos.kind == GOPC_PYRAMID_STOCK && pos.index == 22);
     CHECK(pyramid_hand_card(&next, &id) && id == 28);
     CHECK(!pyramid_discard_top(&next, &id) && pyramid_stock_count(&next) == 23);
     next = pyramid_do_draw(&next);
