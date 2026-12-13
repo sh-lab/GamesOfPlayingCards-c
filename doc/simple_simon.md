@@ -17,6 +17,22 @@
 
 8枚配った列の先端がKなら、その下の7枚を残してK〜Aを積める。最大20枚、深さ19なので、列番号9を使っても位置の値は199以下となる。
 
+## カードIDから位置を調べる
+
+```c
+bool simple_simon_get_position(const gopc_state *state, uint8_t card_id,
+                               simple_simon_position *out_position);
+```
+
+[共通の戻り値と位置構造体](architecture.md#カードidから位置を調べる)に従う。
+
+| 場所 | `kind` | 取得する項目 |
+| --- | --- | --- |
+| 場札 | `GOPC_SIMPLE_SIMON_TABLEAU` | `column`、`index` |
+| 組札 | `GOPC_SIMPLE_SIMON_FOUNDATION` | `suit`、KからAまでの並び順を表す `index` |
+
+組札へ移した13枚は元の束の順序を保ち、Kを0、Qを1、Aを12とする。例えば列0の深さ7から始まるスペードの束を組札に移すと、♠Aの位置は場札の `(column, index) = (0, 19)` から組札の `(suit, index) = (0, 12)` に変わる。
+
 ## 操作と参照
 
 [共通のAPI表記](architecture.md#ゲーム別apiの読み方) に従い、接頭辞は `simple_simon_` とする。

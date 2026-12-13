@@ -90,6 +90,24 @@ bool klondike_foundation_top(const gopc_state *state, uint8_t suit, uint8_t *out
 
 カードを読む3関数は、取得できれば出力先に書き込んで `true` を返す。対象が空、列・添字・スートが範囲外、または必要な出力ポインタが `NULL` の場合は `false` を返し、出力先への書き込みは行わない。
 
+## カードIDから位置を調べる
+
+```c
+bool klondike_get_position(const gopc_state *state, uint8_t card_id,
+                           klondike_position *out_position);
+```
+
+[共通の戻り値と位置構造体](architecture.md#カードidから位置を調べる)に従う。
+
+| 場所 | `kind` | 取得する項目 |
+| --- | --- | --- |
+| 山札 | `GOPC_KLONDIKE_STOCK` | `index` |
+| 捨て札 | `GOPC_KLONDIKE_WASTE` | `index` |
+| 場札 | `GOPC_KLONDIKE_TABLEAU` | `column`、裏札を含む `index`、表向きなら `face_up = true` |
+| 組札 | `GOPC_KLONDIKE_FOUNDATION` | `suit`、Aを0とする `index` |
+
+表札の `index` は、同じ列の裏札の枚数と、その札よりランクの大きい表札の枚数の合計になる。例えば裏札2枚の上に♠7・♥6・♣5があれば、♥6は `index = 3`、`face_up = true` となる。
+
 ## 合法手
 
 一手を適用すると、新しい局面を返す。

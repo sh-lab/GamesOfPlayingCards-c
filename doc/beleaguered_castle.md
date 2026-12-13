@@ -17,6 +17,22 @@
 
 場札で積める最長の降順はK〜2の12枚。最初に配った6枚のうち、先端の下にある5枚を加えても最大17枚なので、位置の値は `0x87` 以下となる。
 
+## カードIDから位置を調べる
+
+```c
+bool beleaguered_castle_get_position(const gopc_state *state, uint8_t card_id,
+                                     beleaguered_castle_position *out_position);
+```
+
+[共通の戻り値と位置構造体](architecture.md#カードidから位置を調べる)に従う。
+
+| 場所 | `kind` | 取得する項目 |
+| --- | --- | --- |
+| 場札 | `GOPC_BELEAGUERED_CASTLE_TABLEAU` | `column`、`index` |
+| 組札 | `GOPC_BELEAGUERED_CASTLE_FOUNDATION` | `suit`、Aを0とする `index` |
+
+ID昇順の配札では♠A（ID `0`）は組札の `(suit, index) = (0, 0)`、♠2（ID `4`）は場札の `(column, index) = (0, 0)` になる。
+
 ## 操作と参照
 
 [共通のAPI表記](architecture.md#ゲーム別apiの読み方) に従い、接頭辞は `beleaguered_castle_` とする。

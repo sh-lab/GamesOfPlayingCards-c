@@ -19,6 +19,26 @@
 | ジョーカー枠 | `0x70 + slot` | 枠0・1 |
 | 除去済み | `0x80` | 取り除いた通常札とジョーカー |
 
+## カードIDから位置を調べる
+
+```c
+bool pyramid_get_position(const gopc_state *state, uint8_t card_id,
+                          pyramid_position *out_position);
+```
+
+[共通の戻り値と位置構造体](architecture.md#カードidから位置を調べる)に従う。
+
+| 場所 | `kind` | 取得する項目 |
+| --- | --- | --- |
+| 場札 | `GOPC_PYRAMID_FIELD` | `row`、`column`。ほかの札を除去しても座標は変わらない |
+| 山札 | `GOPC_PYRAMID_STOCK` | `index` |
+| 捨て札 | `GOPC_PYRAMID_DISCARD` | `index` |
+| 手札 | `GOPC_PYRAMID_HAND` | `kind` のみ |
+| ジョーカー枠 | `GOPC_PYRAMID_JOKER` | 枠番号 `slot`（0・1） |
+| 除去済み | `GOPC_PYRAMID_REMOVED` | `kind` のみ |
+
+ID昇順の配札ではID `21` は `(row, column) = (6, 0)`、ID `52` はジョーカー枠0にある。この2枚を組にして除去した後は、どちらも `true` を返し、`kind` は `GOPC_PYRAMID_REMOVED` になる。
+
 ## 操作と参照
 
 [共通のAPI表記](architecture.md#ゲーム別apiの読み方) に従い、接頭辞は `pyramid_` とする。選択できるのは手札、捨て札の先端、枠に残るジョーカー、露出した場札。最下段の場札はすべて露出している。ほかの段の `(r, c)` は、`(r + 1, c)` と `(r + 1, c + 1)` が両方とも空くと露出する。

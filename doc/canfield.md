@@ -22,6 +22,25 @@
 
 場札は1枚の上に直接置く札を最大1枚とし、循環するランクの並びをカードIDで保持する。最初の組札は最後まで専用の位置値を持つため、組札が13枚になった後も開始ランクが分かる。開始ランクを `b`、そのスートの組札枚数を `n` とすると、次に置くランクは `(b - 1 + n) % 13 + 1`。13枚でその組は完成する。
 
+## カードIDから位置を調べる
+
+```c
+bool canfield_get_position(const gopc_state *state, uint8_t card_id,
+                           canfield_position *out_position);
+```
+
+[共通の戻り値と位置構造体](architecture.md#カードidから位置を調べる)に従う。
+
+| 場所 | `kind` | 取得する項目 |
+| --- | --- | --- |
+| 場札 | `GOPC_CANFIELD_TABLEAU` | `column`、`index` |
+| 予備札 | `GOPC_CANFIELD_RESERVE` | `index` |
+| 山札 | `GOPC_CANFIELD_STOCK` | `index` |
+| 捨て札 | `GOPC_CANFIELD_WASTE` | `index` |
+| 組札 | `GOPC_CANFIELD_FOUNDATION` | `suit`、開始ランクを0とする `index` |
+
+場札は直下の札を底までたどって列と深さを求める。組札は最初の1枚も同じ `kind` とし、`index` は `(rank + 13 - b) % 13` で求める。開始ランクが4ならKは9、Aは10になる。
+
 ## 操作と参照
 
 [共通のAPI表記](architecture.md#ゲーム別apiの読み方) に従い、接頭辞は `canfield_` とする。

@@ -61,6 +61,23 @@ bool freecell_deal(const uint8_t *deck, size_t count, uint8_t rule,
 
 カードを取得する関数は成功時に `uint8_t *out_card_id` にIDを書き、`true` を返す。対象が空、指定が範囲外、または出力先が `NULL` なら `false` を返し、出力先を変更しない。
 
+## カードIDから位置を調べる
+
+```c
+bool freecell_get_position(const gopc_state *state, uint8_t card_id,
+                           freecell_position *out_position);
+```
+
+[共通の戻り値と位置構造体](architecture.md#カードidから位置を調べる)に従う。
+
+| 場所 | `kind` | 取得する項目 |
+| --- | --- | --- |
+| 場札 | `GOPC_FREECELL_TABLEAU` | `column`、`index` |
+| フリーセル | `GOPC_FREECELL_CELL` | 左からの枠番号 `cell`（0〜3） |
+| 組札 | `GOPC_FREECELL_FOUNDATION` | `suit`、Aを0とする `index` |
+
+ID昇順の配札で♠6（ID `20`）を列2から列3の♦7に重ねると、`kind` は `GOPC_FREECELL_TABLEAU` のまま、`(column, index)` は `(2, 6)` から `(3, 7)` に変わる。
+
 ## 勝敗と確認例
 
 - `freecell_is_won(state)` は通常札52枚がすべて組札にあるときに真を返す。

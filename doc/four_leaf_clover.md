@@ -17,6 +17,23 @@
 | 除去済み | `0x50` | 取り除いた札 |
 | ゲーム外 | `0xFF` | 10の4枚とジョーカー2枚 |
 
+## カードIDから位置を調べる
+
+```c
+bool four_leaf_clover_get_position(const gopc_state *state, uint8_t card_id,
+                                   four_leaf_clover_position *out_position);
+```
+
+[共通の戻り値と位置構造体](architecture.md#カードidから位置を調べる)に従う。
+
+| 場所 | `kind` | 取得する項目 |
+| --- | --- | --- |
+| 場札 | `GOPC_FOUR_LEAF_CLOVER_FIELD` | `field_card_at` に渡せる枠番号 `slot`（0〜15） |
+| 山札 | `GOPC_FOUR_LEAF_CLOVER_STOCK` | 次に補充する札を0とする `index` |
+| 除去済み | `GOPC_FOUR_LEAF_CLOVER_REMOVED` | `kind` のみ |
+
+枠2と枠9を同時に空けると、山札の `index = 0` の札は枠2へ、`index = 1` の札は枠9へ移る。取り除いた札の `kind` は `GOPC_FOUR_LEAF_CLOVER_REMOVED` になる。10の4枚とジョーカー2枚はゲーム外なので `false` を返す。
+
 ## 操作と参照
 
 [共通のAPI表記](architecture.md#ゲーム別apiの読み方) に従い、接頭辞は `four_leaf_clover_` とする。

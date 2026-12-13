@@ -22,6 +22,22 @@
 
 列内で同じ札の上に直接置ける札は1枚だけ。下の札をたどると必ずその列の底に達する。裏札は底側にまとまる。束を移すときは、選んだ札の位置を移動先の先端IDか空列の底の値に更新すれば、後続の札も一緒に移る。
 
+## カードIDから位置を調べる
+
+```c
+bool yukon_get_position(const gopc_state *state, uint8_t card_id,
+                        yukon_position *out_position);
+```
+
+[共通の戻り値と位置構造体](architecture.md#カードidから位置を調べる)に従う。
+
+| 場所 | `kind` | 取得する項目 |
+| --- | --- | --- |
+| 場札 | `GOPC_YUKON_TABLEAU` | `column`、裏札を含む `index`、表向きなら `face_up = true` |
+| 組札 | `GOPC_YUKON_FOUNDATION` | `suit`、Aを0とする `index` |
+
+場札は直下の札を底までたどり、底の列番号と、たどったカードIDの数を返す。表裏は問い合わせた札自身の向きによる。ID昇順の配札ではID `1` は列1の底の裏札、ID `2` は同じ列の `index = 1` にある表札になる。
+
 ## 操作と参照
 
 [共通のAPI表記](architecture.md#ゲーム別apiの読み方) に従い、接頭辞は `yukon_` とする。C++版と既存のユーコンアプリに合わせ、裏札を開く操作を独立した一手とする。

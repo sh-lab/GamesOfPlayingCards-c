@@ -21,6 +21,23 @@
 | 山札 | `0x30 + i` | 底が0。最大の番号から引く |
 | 手札 | `0x50 + i` | 最初の札が0。追加のたびに番号を1増やす。最大54枚 |
 
+## カードIDから位置を調べる
+
+```c
+bool golf_get_position(const gopc_state *state, uint8_t card_id,
+                       golf_position *out_position);
+```
+
+[共通の戻り値と位置構造体](architecture.md#カードidから位置を調べる)に従う。
+
+| 場所 | `kind` | 取得する項目 |
+| --- | --- | --- |
+| 場札 | `GOPC_GOLF_TABLEAU` | `column`、`index` |
+| 山札 | `GOPC_GOLF_STOCK` | `index` |
+| 手札 | `GOPC_GOLF_HAND` | 最初の手札を0とする `index` |
+
+ID昇順の54枚で配ると、追加のジョーカー（ID `53`）は山札の `index = 17` にある。最初の一手で引くと手札の `index = 1` になる。52枚で配った局面ではID `52`・`53` ともに取得できない。
+
 ## 操作と参照
 
 [共通のAPI表記](architecture.md#ゲーム別apiの読み方) に従い、接頭辞は `golf_` とする。

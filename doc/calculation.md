@@ -28,6 +28,24 @@
 | 2 | 3 | 3、6、9、Q、2、5、8、J、A、4、7、10、K |
 | 3 | 4 | 4、8、Q、3、7、J、2、6、10、A、5、9、K |
 
+## カードIDから位置を調べる
+
+```c
+bool calculation_get_position(const gopc_state *state, uint8_t card_id,
+                              calculation_position *out_position);
+```
+
+[共通の戻り値と位置構造体](architecture.md#カードidから位置を調べる)に従う。
+
+| 場所 | `kind` | 取得する項目 |
+| --- | --- | --- |
+| 場札 | `GOPC_CALCULATION_TABLEAU` | `column`、`index` |
+| 山札 | `GOPC_CALCULATION_STOCK` | `index` |
+| 捨て札 | `GOPC_CALCULATION_WASTE` | `kind` のみ |
+| 組札 | `GOPC_CALCULATION_FOUNDATION` | `column`、その列の積む順序に従う `index` |
+
+組札の `index` は上の順序表で先頭を0とした位置になる。例えば列1は2から始まり、Qは `index = 5`、次のAは `index = 6` になる。
+
 ## 操作と参照
 
 [共通のAPI表記](architecture.md#ゲーム別apiの読み方) に従い、接頭辞は `calculation_` とする。
