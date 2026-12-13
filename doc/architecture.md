@@ -92,5 +92,32 @@ void gopc_shuffle_two_jokers(uint8_t out_deck[54], gopc_random_below random_belo
 
 ## ゲーム別の設計
 
+### 実装済み
+
 - [クロンダイク](klondike.md)
 - [フリーセル](freecell.md)
+
+### 実装前の設計
+
+C++版の配札と合法手を基にしたC版の設計案。以下のヘッダー、関数、ルールIDはまだ公開していない。各ゲームのルールIDはリンク先に記載する。
+
+| ゲーム | 公開ヘッダー案 | 操作の特徴 |
+| --- | --- | --- |
+| [ゴルフ](golf.md) | `gopc/golf.h` | AとKの循環、ジョーカー0〜2枚 |
+| [ピラミッド](pyramid.md) | `gopc/pyramid.h` | 露出した札の除去、ジョーカー2枚 |
+| [カルキュレーション](calculation.md) | `gopc/calculation.h` | 組札ごとに異なるランクの進み方 |
+| [ユーコン](yukon.md) | `gopc/yukon.h` | 並びが不揃いな束の移動、裏札の手動反転 |
+| [キャンフィールド](canfield.md) | `gopc/canfield.h` | 組札の開始ランク、予備札からの補充 |
+| [包囲された城](beleaguered_castle.md) | `gopc/beleaguered_castle.h` | 場札8列の先端から1枚ずつ移動 |
+| [四つ葉のクローバー](four_leaf_clover.md) | `gopc/four_leaf_clover.h` | 同じスートで合計15またはJ・Q・Kを除去 |
+| [シンプルサイモン](simple_simon.md) | `gopc/simple_simon.h` | 同じスートのK〜Aを13枚まとめて組札へ移動 |
+
+### ゲーム別APIの読み方
+
+各設計書ではヘッダーのファイル名から拡張子を除いた名前を関数の接頭辞に使う。例えば `golf.h` の `draw(state)` は `golf_can_draw(state)` と `golf_do_draw(state)` の組を表す。参照関数と勝敗判定には同じ接頭辞だけを付ける。
+
+- 初期化は `bool <ゲーム名>_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *out_state)` とする。デッキの枚数、カードの種類と重複、ルールID、ポインタを検証し、成功時だけ初期局面を書き込む。
+- `state` は有効な局面を指す `const gopc_state *`。カードID、列、枠、深さ、スートは `uint8_t` で、番号は0から数える。場札の列は左から、列内は底から先端へ数える。使用しないカードの位置は `0xFF` とする。
+- `can` は範囲外の指定や違法手に `false` を返す。`do` には同じ引数で `can` が真になる手を渡し、次の `gopc_state` を値で受け取る。移動元はカードIDから求める。山札から引く札は局面から一意に決まるため、`draw` にカードIDは渡さない。
+- 枚数は `uint8_t` で返し、範囲外の列は0枚とする。カードを取得する関数は末尾の `uint8_t *out_id` にIDを書き、`true` を返す。空き、範囲外、出力先が `NULL` の場合は `false` を返し、出力先を変更しない。
+- `is_won(state)` と `is_lost(state)` は `bool` を返す。勝利時は必ず `is_lost` が偽になる。敗北判定は各ゲームに記載した手詰まりの条件に従う。
