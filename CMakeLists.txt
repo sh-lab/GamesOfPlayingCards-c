@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
 project(gopc LANGUAGES C)
 
-add_library(gopc STATIC
-  src/shuffle.c src/klondike.c src/freecell.c src/golf.c src/pyramid.c
-  src/calculation.c src/yukon.c src/canfield.c src/beleaguered_castle.c
-  src/four_leaf_clover.c src/simple_simon.c)
+add_library(gopc STATIC src/shuffle.c)
+foreach(game IN ITEMS klondike freecell golf pyramid calculation yukon canfield
+    beleaguered_castle four_leaf_clover simple_simon)
+  target_sources(gopc PRIVATE src/${game}.c src/${game}_moves.c)
+endforeach()
 target_include_directories(gopc PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_compile_features(gopc PUBLIC c_std_11)
 set_target_properties(gopc PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)

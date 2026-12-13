@@ -1,6 +1,6 @@
 # クロンダイクの設計案
 
-> [ゲーム別の局面型](architecture.md#ゲーム別の局面型)と[全合法手の列挙](#全合法手の列挙)は未実装。移行後は `gopc/klondike.h` の `klondike_state` を配札から勝敗判定まで共通で使う。
+> `gopc/klondike.h` の `klondike_state` を配札から勝敗判定まで共通で使う。
 
 ## 対象ルールと初期配置
 

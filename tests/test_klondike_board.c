@@ -7,11 +7,11 @@ int main(void)
     uint8_t deck[52], id = 200;
     for (uint8_t i = 0; i < 52; ++i)
         deck[i] = i;
-    gopc_state s;
+    klondike_state s;
     for (uint8_t rule = 1; rule <= 4; ++rule) {
         CHECK(klondike_deal(deck, 52, rule, &s));
-        CHECK(s.rule == rule);
-        CHECK(s.position[52] == GOPC_POSITION_OUTSIDE && s.position[53] == GOPC_POSITION_OUTSIDE);
+        CHECK(s.base.rule == rule);
+        CHECK(s.base.position[52] == GOPC_POSITION_OUTSIDE && s.base.position[53] == GOPC_POSITION_OUTSIDE);
         CHECK(klondike_stock_count(&s) == 24);
         CHECK(!klondike_waste_top(&s, &id));
         for (uint8_t suit = 0; suit < 4; ++suit)
@@ -23,14 +23,14 @@ int main(void)
                 bool up;
                 CHECK(klondike_tableau_card_at(&s, c, i, &id, &up));
                 CHECK(id == expected && up == (i == c));
-                CHECK(s.position[id] == (up ? 0x80 + c : 0x40 + 8*c + i));
+                CHECK(s.base.position[id] == (up ? 0x80 + c : 0x40 + 8*c + i));
             }
         }
         for (uint8_t i = 28; i < 52; ++i)
-            CHECK(s.position[i] == i - 28);
+            CHECK(s.base.position[i] == i - 28);
     }
 
-    gopc_state original = s;
+    klondike_state original = s;
     CHECK(!klondike_deal(NULL, 52, 1, &s));
     CHECK(!klondike_deal(deck, 52, 1, NULL));
     CHECK(!klondike_deal(deck, 51, 1, &s));

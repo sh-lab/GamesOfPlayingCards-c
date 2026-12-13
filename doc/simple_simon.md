@@ -1,6 +1,6 @@
 # シンプルサイモン（Simple Simon）
 
-> [ゲーム別の局面型](architecture.md#ゲーム別の局面型)と[全合法手の列挙](#全合法手の列挙)は未実装。移行後は `gopc/simple_simon.h` の `simple_simon_state` を配札から勝敗判定まで共通で使う。
+> `gopc/simple_simon.h` の `simple_simon_state` を配札から勝敗判定まで共通で使う。
 
 10列の場札で同スートのK〜Aを揃え、完成した13枚を一手で組札へ移す。場札に重ねるときはスートを問わず、複数枚をまとめて動かすときは束の中のスートを揃える。
 

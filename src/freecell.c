@@ -7,39 +7,39 @@ enum {
     CELL = 0xA0, FOUNDATION = 0xB0
 };
 
-static uint8_t card_at(const gopc_state *s, uint8_t pos)
+static uint8_t card_at(const freecell_state *s, uint8_t pos)
 {
     for (uint8_t id = 0; id < CARDS; ++id)
-        if (s->position[id] == pos)
+        if (s->base.position[id] == pos)
             return id;
     return GOPC_CARD_INVALID;
 }
 
-bool freecell_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *out_state)
+bool freecell_deal(const uint8_t *deck, size_t count, uint8_t rule, freecell_state *out_state)
 {
     if (!deck || !out_state || count != CARDS || rule != GOPC_RULE_FREECELL_STANDARD)
         return false;
-    gopc_state result;
-    memset(result.position, GOPC_POSITION_OUTSIDE, sizeof result.position);
-    result.rule = rule;
+    freecell_state result;
+    memset(result.base.position, GOPC_POSITION_OUTSIDE, sizeof result.base.position);
+    result.base.rule = rule;
     size_t i = 0;
     for (uint8_t col = 0; col < COLUMNS; ++col) {
         for (uint8_t depth = 0; depth < (col < 4 ? 7 : 6); ++depth) {
             uint8_t id = deck[i++];
-            if (id >= CARDS || result.position[id] != GOPC_POSITION_OUTSIDE)
+            if (id >= CARDS || result.base.position[id] != GOPC_POSITION_OUTSIDE)
                 return false;
-            result.position[id] = depth * COLUMNS + col;
+            result.base.position[id] = depth * COLUMNS + col;
         }
     }
     *out_state = result;
     return true;
 }
 
-bool freecell_get_position(const gopc_state *s, uint8_t id, freecell_position *out)
+bool freecell_get_position(const freecell_state *s, uint8_t id, freecell_position *out)
 {
-    if (!s || !out || id >= CARDS || s->position[id] == GOPC_POSITION_OUTSIDE)
+    if (!s || !out || id >= CARDS || s->base.position[id] == GOPC_POSITION_OUTSIDE)
         return false;
-    uint8_t pos = s->position[id];
+    uint8_t pos = s->base.position[id];
     if (pos == FOUNDATION)
         *out = (freecell_position){.kind = GOPC_FREECELL_FOUNDATION, .suit = gopc_card_suit(id),
                                    .index = gopc_card_rank(id) - GOPC_RANK_A};
@@ -51,19 +51,19 @@ bool freecell_get_position(const gopc_state *s, uint8_t id, freecell_position *o
     return true;
 }
 
-uint8_t freecell_tableau_count(const gopc_state *s, uint8_t column)
+uint8_t freecell_tableau_count(const freecell_state *s, uint8_t column)
 {
     uint8_t n = 0;
     if (column < COLUMNS)
         for (uint8_t id = 0; id < CARDS; ++id) {
-            uint8_t pos = s->position[id];
+            uint8_t pos = s->base.position[id];
             if (pos < CELL && pos % COLUMNS == column)
                 ++n;
         }
     return n;
 }
 
-static bool read_card(const gopc_state *s, uint8_t pos, uint8_t *out_id)
+static bool read_card(const freecell_state *s, uint8_t pos, uint8_t *out_id)
 {
     uint8_t id = card_at(s, pos);
     if (!out_id || id == GOPC_CARD_INVALID)
@@ -72,34 +72,34 @@ static bool read_card(const gopc_state *s, uint8_t pos, uint8_t *out_id)
     return true;
 }
 
-bool freecell_tableau_card_at(const gopc_state *s, uint8_t column, uint8_t index, uint8_t *out_id)
+bool freecell_tableau_card_at(const freecell_state *s, uint8_t column, uint8_t index, uint8_t *out_id)
 {
     return column < COLUMNS && index < MAX_HEIGHT && read_card(s, index * COLUMNS + column, out_id);
 }
 
-bool freecell_cell_card(const gopc_state *s, uint8_t cell, uint8_t *out_id)
+bool freecell_cell_card(const freecell_state *s, uint8_t cell, uint8_t *out_id)
 {
     return cell < CELLS && read_card(s, CELL + cell, out_id);
 }
 
-bool freecell_foundation_top(const gopc_state *s, uint8_t suit, uint8_t *out_id)
+bool freecell_foundation_top(const freecell_state *s, uint8_t suit, uint8_t *out_id)
 {
     if (suit >= GOPC_SUIT_COUNT || !out_id)
         return false;
     for (int id = GOPC_CARD_SPADE_K + suit; id >= 0; id -= GOPC_SUIT_COUNT)
-        if (s->position[id] == FOUNDATION) {
+        if (s->base.position[id] == FOUNDATION) {
             *out_id = (uint8_t)id;
             return true;
         }
     return false;
 }
 
-static bool exposed_tableau(const gopc_state *s, uint8_t pos)
+static bool exposed_tableau(const freecell_state *s, uint8_t pos)
 {
     return pos < CELL && card_at(s, pos + COLUMNS) == GOPC_CARD_INVALID;
 }
 
-static uint8_t first_empty_cell(const gopc_state *s)
+static uint8_t first_empty_cell(const freecell_state *s)
 {
     for (uint8_t pos = CELL; pos < CELL + CELLS; ++pos)
         if (card_at(s, pos) == GOPC_CARD_INVALID)
@@ -107,32 +107,32 @@ static uint8_t first_empty_cell(const gopc_state *s)
     return GOPC_POSITION_OUTSIDE;
 }
 
-bool freecell_can_move_to_cell(const gopc_state *s, uint8_t id)
+bool freecell_can_move_to_cell(const freecell_state *s, uint8_t id)
 {
-    return id < CARDS && exposed_tableau(s, s->position[id]) &&
+    return id < CARDS && exposed_tableau(s, s->base.position[id]) &&
            first_empty_cell(s) != GOPC_POSITION_OUTSIDE;
 }
 
-gopc_state freecell_do_move_to_cell(const gopc_state *s, uint8_t id)
+freecell_state freecell_do_move_to_cell(const freecell_state *s, uint8_t id)
 {
-    gopc_state next = *s;
-    next.position[id] = first_empty_cell(s);
+    freecell_state next = *s;
+    next.base.position[id] = first_empty_cell(s);
     return next;
 }
 
-bool freecell_can_move_to_foundation(const gopc_state *s, uint8_t id)
+bool freecell_can_move_to_foundation(const freecell_state *s, uint8_t id)
 {
     if (id >= CARDS)
         return false;
-    uint8_t pos = s->position[id];
+    uint8_t pos = s->base.position[id];
     return ((pos >= CELL && pos < CELL + CELLS) || exposed_tableau(s, pos)) &&
-           (gopc_card_rank(id) == GOPC_RANK_A || s->position[id - GOPC_SUIT_COUNT] == FOUNDATION);
+           (gopc_card_rank(id) == GOPC_RANK_A || s->base.position[id - GOPC_SUIT_COUNT] == FOUNDATION);
 }
 
-gopc_state freecell_do_move_to_foundation(const gopc_state *s, uint8_t id)
+freecell_state freecell_do_move_to_foundation(const freecell_state *s, uint8_t id)
 {
-    gopc_state next = *s;
-    next.position[id] = FOUNDATION;
+    freecell_state next = *s;
+    next.base.position[id] = FOUNDATION;
     return next;
 }
 
@@ -142,7 +142,7 @@ static bool can_stack(uint8_t upper, uint8_t lower)
            gopc_card_rank(upper) + 1 == gopc_card_rank(lower);
 }
 
-static unsigned move_limit(const gopc_state *s, uint8_t dest)
+static unsigned move_limit(const freecell_state *s, uint8_t dest)
 {
     unsigned limit = 1;
     for (uint8_t cell = 0; cell < CELLS; ++cell)
@@ -154,11 +154,11 @@ static unsigned move_limit(const gopc_state *s, uint8_t dest)
     return limit;
 }
 
-bool freecell_can_move_to_tableau(const gopc_state *s, uint8_t id, uint8_t dest)
+bool freecell_can_move_to_tableau(const freecell_state *s, uint8_t id, uint8_t dest)
 {
     if (id >= CARDS || dest >= COLUMNS)
         return false;
-    uint8_t pos = s->position[id];
+    uint8_t pos = s->base.position[id];
     if (pos >= CELL + CELLS || (pos < CELL && pos % COLUMNS == dest))
         return false;
     uint8_t height = freecell_tableau_count(s, dest);
@@ -177,32 +177,32 @@ bool freecell_can_move_to_tableau(const gopc_state *s, uint8_t id, uint8_t dest)
     return length == 1 || length <= move_limit(s, dest);
 }
 
-gopc_state freecell_do_move_to_tableau(const gopc_state *s, uint8_t id, uint8_t dest)
+freecell_state freecell_do_move_to_tableau(const freecell_state *s, uint8_t id, uint8_t dest)
 {
-    gopc_state next = *s;
-    uint8_t src = s->position[id];
+    freecell_state next = *s;
+    uint8_t src = s->base.position[id];
     uint8_t base = freecell_tableau_count(s, dest) * COLUMNS + dest;
     if (src >= CELL) {
-        next.position[id] = base;
+        next.base.position[id] = base;
     } else {
         for (uint8_t i = 0; i < CARDS; ++i) {
-            uint8_t pos = s->position[i];
+            uint8_t pos = s->base.position[i];
             if (pos < CELL && pos >= src && pos % COLUMNS == src % COLUMNS)
-                next.position[i] = base + (pos - src);
+                next.base.position[i] = base + (pos - src);
         }
     }
     return next;
 }
 
-bool freecell_is_won(const gopc_state *s)
+bool freecell_is_won(const freecell_state *s)
 {
     for (uint8_t id = 0; id < CARDS; ++id)
-        if (s->position[id] != FOUNDATION)
+        if (s->base.position[id] != FOUNDATION)
             return false;
     return true;
 }
 
-bool freecell_is_lost(const gopc_state *s)
+bool freecell_is_lost(const freecell_state *s)
 {
     if (freecell_is_won(s))
         return false;

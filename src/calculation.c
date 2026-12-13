@@ -7,33 +7,33 @@ enum {
     STOCK = 0xc0, WASTE = 0xf0, FOUNDATION = 0xf4
 };
 
-static uint8_t card_at(const gopc_state *s, uint8_t pos)
+static uint8_t card_at(const calculation_state *s, uint8_t pos)
 {
     for (uint8_t id = 0; id < CARDS; ++id)
-        if (s->position[id] == pos)
+        if (s->base.position[id] == pos)
             return id;
     return GOPC_CARD_INVALID;
 }
 
-bool calculation_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_state *out_state)
+bool calculation_deal(const uint8_t *deck, size_t count, uint8_t rule, calculation_state *out_state)
 {
     if (!deck || !out_state || count != CARDS || rule != GOPC_RULE_CALCULATION_STANDARD)
         return false;
-    gopc_state s;
-    memset(s.position, GOPC_POSITION_OUTSIDE, sizeof s.position);
-    s.rule = rule;
+    calculation_state s;
+    memset(s.base.position, GOPC_POSITION_OUTSIDE, sizeof s.base.position);
+    s.base.rule = rule;
     bool seeded[COLUMNS] = {false};
     uint8_t remaining = 0;
     for (uint8_t i = 0; i < count; ++i) {
         uint8_t id = deck[i];
-        if (id >= CARDS || s.position[id] != GOPC_POSITION_OUTSIDE)
+        if (id >= CARDS || s.base.position[id] != GOPC_POSITION_OUTSIDE)
             return false;
         uint8_t column = gopc_card_rank(id) - 1;
         if (column < COLUMNS && !seeded[column]) {
-            s.position[id] = FOUNDATION + column;
+            s.base.position[id] = FOUNDATION + column;
             seeded[column] = true;
         } else {
-            s.position[id] = remaining ? STOCK + remaining - 1 : WASTE;
+            s.base.position[id] = remaining ? STOCK + remaining - 1 : WASTE;
             ++remaining;
         }
     }
@@ -41,16 +41,16 @@ bool calculation_deal(const uint8_t *deck, size_t count, uint8_t rule, gopc_stat
     return true;
 }
 
-uint8_t calculation_stock_count(const gopc_state *s)
+uint8_t calculation_stock_count(const calculation_state *s)
 {
     uint8_t n = 0;
     for (uint8_t id = 0; id < CARDS; ++id)
-        if (s->position[id] >= STOCK && s->position[id] < WASTE)
+        if (s->base.position[id] >= STOCK && s->base.position[id] < WASTE)
             ++n;
     return n;
 }
 
-static bool read_at(const gopc_state *s, uint8_t pos, uint8_t *out_id)
+static bool read_at(const calculation_state *s, uint8_t pos, uint8_t *out_id)
 {
     uint8_t id = card_at(s, pos);
     if (!out_id || id == GOPC_CARD_INVALID)
@@ -59,35 +59,35 @@ static bool read_at(const gopc_state *s, uint8_t pos, uint8_t *out_id)
     return true;
 }
 
-bool calculation_waste_top(const gopc_state *s, uint8_t *out_id)
+bool calculation_waste_top(const calculation_state *s, uint8_t *out_id)
 {
     return read_at(s, WASTE, out_id);
 }
 
-uint8_t calculation_tableau_count(const gopc_state *s, uint8_t column)
+uint8_t calculation_tableau_count(const calculation_state *s, uint8_t column)
 {
     if (column >= COLUMNS)
         return 0;
     uint8_t n = 0;
     for (uint8_t id = 0; id < CARDS; ++id) {
-        uint8_t pos = s->position[id];
+        uint8_t pos = s->base.position[id];
         if (pos < STOCK && pos % COLUMNS == column)
             ++n;
     }
     return n;
 }
 
-bool calculation_tableau_card_at(const gopc_state *s, uint8_t column, uint8_t index, uint8_t *out_id)
+bool calculation_tableau_card_at(const calculation_state *s, uint8_t column, uint8_t index, uint8_t *out_id)
 {
     return column < COLUMNS && index < TABLEAU_CAPACITY &&
            read_at(s, index * COLUMNS + column, out_id);
 }
 
-static uint8_t foundation_count(const gopc_state *s, uint8_t column)
+static uint8_t foundation_count(const calculation_state *s, uint8_t column)
 {
     uint8_t n = 0;
     for (uint8_t id = 0; id < CARDS; ++id)
-        if (s->position[id] == FOUNDATION + column)
+        if (s->base.position[id] == FOUNDATION + column)
             ++n;
     return n;
 }
@@ -97,11 +97,11 @@ static uint8_t rank_at(uint8_t column, uint8_t count)
     return ((column + 1) * count - 1) % 13 + 1;
 }
 
-bool calculation_get_position(const gopc_state *s, uint8_t id, calculation_position *out)
+bool calculation_get_position(const calculation_state *s, uint8_t id, calculation_position *out)
 {
     if (!s || !out || id >= CARDS)
         return false;
-    uint8_t pos = s->position[id];
+    uint8_t pos = s->base.position[id];
     calculation_position result = {0};
     if (pos < STOCK) {
         result.kind = GOPC_CALCULATION_TABLEAU;
@@ -124,7 +124,7 @@ bool calculation_get_position(const gopc_state *s, uint8_t id, calculation_posit
     return true;
 }
 
-bool calculation_foundation_top(const gopc_state *s, uint8_t column, uint8_t *out_id)
+bool calculation_foundation_top(const calculation_state *s, uint8_t column, uint8_t *out_id)
 {
     if (!out_id || column >= COLUMNS)
         return false;
@@ -133,14 +133,14 @@ bool calculation_foundation_top(const gopc_state *s, uint8_t column, uint8_t *ou
         return false;
     uint8_t first = (rank_at(column, n) - 1) * GOPC_SUIT_COUNT;
     for (uint8_t id = first; id < first + GOPC_SUIT_COUNT; ++id)
-        if (s->position[id] == FOUNDATION + column) {
+        if (s->base.position[id] == FOUNDATION + column) {
             *out_id = id;
             return true;
         }
     return false;
 }
 
-bool calculation_next_rank(const gopc_state *s, uint8_t column, uint8_t *out_rank)
+bool calculation_next_rank(const calculation_state *s, uint8_t column, uint8_t *out_rank)
 {
     if (column >= COLUMNS || !out_rank)
         return false;
@@ -151,56 +151,56 @@ bool calculation_next_rank(const gopc_state *s, uint8_t column, uint8_t *out_ran
     return true;
 }
 
-bool calculation_can_draw(const gopc_state *s)
+bool calculation_can_draw(const calculation_state *s)
 {
     return card_at(s, WASTE) == GOPC_CARD_INVALID && card_at(s, STOCK) != GOPC_CARD_INVALID;
 }
 
-gopc_state calculation_do_draw(const gopc_state *s)
+calculation_state calculation_do_draw(const calculation_state *s)
 {
-    gopc_state next = *s;
-    next.position[card_at(s, STOCK + calculation_stock_count(s) - 1)] = WASTE;
+    calculation_state next = *s;
+    next.base.position[card_at(s, STOCK + calculation_stock_count(s) - 1)] = WASTE;
     return next;
 }
 
-bool calculation_can_move_to_tableau(const gopc_state *s, uint8_t id, uint8_t column)
+bool calculation_can_move_to_tableau(const calculation_state *s, uint8_t id, uint8_t column)
 {
-    return id < CARDS && column < COLUMNS && s->position[id] == WASTE;
+    return id < CARDS && column < COLUMNS && s->base.position[id] == WASTE;
 }
 
-gopc_state calculation_do_move_to_tableau(const gopc_state *s, uint8_t id, uint8_t column)
+calculation_state calculation_do_move_to_tableau(const calculation_state *s, uint8_t id, uint8_t column)
 {
-    gopc_state next = *s;
-    next.position[id] = calculation_tableau_count(s, column) * COLUMNS + column;
+    calculation_state next = *s;
+    next.base.position[id] = calculation_tableau_count(s, column) * COLUMNS + column;
     return next;
 }
 
-bool calculation_can_move_to_foundation(const gopc_state *s, uint8_t id, uint8_t column)
+bool calculation_can_move_to_foundation(const calculation_state *s, uint8_t id, uint8_t column)
 {
     uint8_t rank;
     if (id >= CARDS || !calculation_next_rank(s, column, &rank) || rank != gopc_card_rank(id))
         return false;
-    uint8_t pos = s->position[id];
+    uint8_t pos = s->base.position[id];
     return pos == WASTE || (pos < STOCK &&
            (pos + COLUMNS >= STOCK || card_at(s, pos + COLUMNS) == GOPC_CARD_INVALID));
 }
 
-gopc_state calculation_do_move_to_foundation(const gopc_state *s, uint8_t id, uint8_t column)
+calculation_state calculation_do_move_to_foundation(const calculation_state *s, uint8_t id, uint8_t column)
 {
-    gopc_state next = *s;
-    next.position[id] = FOUNDATION + column;
+    calculation_state next = *s;
+    next.base.position[id] = FOUNDATION + column;
     return next;
 }
 
-bool calculation_is_won(const gopc_state *s)
+bool calculation_is_won(const calculation_state *s)
 {
     for (uint8_t id = 0; id < CARDS; ++id)
-        if (s->position[id] < FOUNDATION)
+        if (s->base.position[id] < FOUNDATION)
             return false;
     return true;
 }
 
-bool calculation_is_lost(const gopc_state *s)
+bool calculation_is_lost(const calculation_state *s)
 {
     if (card_at(s, STOCK) != GOPC_CARD_INVALID || card_at(s, WASTE) != GOPC_CARD_INVALID ||
         calculation_is_won(s))

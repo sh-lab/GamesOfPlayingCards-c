@@ -1,6 +1,6 @@
 # キャンフィールド（Canfield）
 
-> [ゲーム別の局面型](architecture.md#ゲーム別の局面型)と[全合法手の列挙](#全合法手の列挙)は未実装。移行後は `gopc/canfield.h` の `canfield_state` を配札から勝敗判定まで共通で使う。
+> `gopc/canfield.h` の `canfield_state` を配札から勝敗判定まで共通で使う。
 
 最初に組札へ置いたカードのランクを全スートの開始ランクにする。組札はKからAへ、場札はAからKへと循環する。
 

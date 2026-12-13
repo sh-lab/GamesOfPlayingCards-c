@@ -32,10 +32,10 @@ int main(void)
         for (unsigned i = 0; i < n; ++i)
             CHECK(deck[i] == (i + 1) % n);
         if (j == 0) {
-            gopc_state s;
+            klondike_state s;
             CHECK(klondike_deal(deck, n, GOPC_RULE_KLONDIKE_DRAW1_NO_REDEAL, &s));
             CHECK(klondike_can_draw(&s));
-            gopc_state next = klondike_do_draw(&s);
+            klondike_state next = klondike_do_draw(&s);
             uint8_t id;
             CHECK(klondike_waste_top(&next, &id) && id == GOPC_CARD_SPADE_A);
             CHECK(klondike_can_move_to_foundation(&next, id));

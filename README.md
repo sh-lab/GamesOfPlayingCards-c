@@ -4,7 +4,7 @@ A C11 library for 10 solitaire games, with 55-byte game states and no dynamic me
 
 クロンダイクやフリーセルなど、10種類のソリティアのルールを扱うC11静的ライブラリです。配札、カードの位置の取得、合法手の判定と適用、勝敗判定を提供します。画面描画や入力処理はアプリ側で行います。
 
-- **1局面は55バイト。** 全ゲーム共通の [`gopc_state`](include/gopc/state.h) に、54枚分の位置情報と1バイトのルールIDを格納します。
+- **1局面は55バイト。** 各ゲームの局面型（例：`freecell_state`）は、共通の [`gopc_state`](include/gopc/state.h) を `base` に持ちます。54枚分の位置情報と1バイトのルールIDからなる記憶形式は共通ですが、異なるゲームの局面型は区別されます。
 - **一手ごとに新しい局面を返します。** 元の局面を残せるので、手を戻したり、同じ局面から複数の手を試したりできます。
 - **動的メモリ確保は不要です。** 局面やデッキには呼び出し側が用意した領域を使います。
 - **ゲームごとに実装を分けています。** 静的リンク時に必要なゲームだけを取り込めるため、アプリのバイナリサイズを抑えられます。
@@ -55,7 +55,7 @@ int main(void)
     for (uint8_t i = 0; i < 52; ++i)
         deck[i] = i;
 
-    gopc_state state;
+    freecell_state state;
     if (!freecell_deal(deck, 52, GOPC_RULE_FREECELL_STANDARD, &state))
         return 1;
 
@@ -63,7 +63,7 @@ int main(void)
     if (!freecell_can_move_to_tableau(&state, card, 3))
         return 1;
 
-    gopc_state next = freecell_do_move_to_tableau(&state, card, 3);
+    freecell_state next = freecell_do_move_to_tableau(&state, card, 3);
     freecell_position pos;
     if (!freecell_get_position(&next, card, &pos) || pos.kind != GOPC_FREECELL_TABLEAU)
         return 1;
@@ -100,8 +100,20 @@ target_link_libraries(example PRIVATE gopc)
 | 位置の取得 | `get_position` | カードIDから場所の種類と、列・深さ・表裏などを取得する |
 | 盤面の参照 | `tableau_card_at`、`field_card_at` など | 列と深さ、または場の座標や枠番号からカードIDを取得する |
 | 合法手の判定 | `can_*` | 指定した手が合法なら `true` を返す |
+| 全合法手の列挙 | `get_legal_moves` | 決まった順序で呼び出し側の配列に書き込み、容量にかかわらず合法手の総数を返す |
+| 列挙した手の適用 | `do_move` | ゲーム別の一手の構造体を渡して、次の局面を受け取る |
 | 一手の適用 | `do_*` | 対応する `can_*` が `true` を返した局面と引数を渡し、次の局面を受け取る |
 | 勝敗判定 | `is_won`、`is_lost` | 勝利または各ゲームで定めた手詰まりを判定する |
+
+列挙には `gopc/<ゲーム名>_moves.h` を使います。例えば `gopc/freecell_moves.h` を読み込むと、上の使用例の配札直後に次のように取得できます。
+
+```c
+size_t total = freecell_get_legal_moves(&state, NULL, 0);  /* 9件 */
+freecell_move moves[4];
+freecell_get_legal_moves(&state, moves, 4);  /* 先頭4件。戻り値は同じ9 */
+```
+
+`out_moves` が `NULL` または容量が0なら書き込みません。勝敗判定では打ち切らず、異なる空列への移動も別の手として返します。
 
 ### カードIDとシャッフル
 

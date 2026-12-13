@@ -1,6 +1,6 @@
 # 包囲された城（Beleaguered Castle）
 
-> [ゲーム別の局面型](architecture.md#ゲーム別の局面型)と[全合法手の列挙](#全合法手の列挙)は未実装。移行後は `gopc/beleaguered_castle.h` の `beleaguered_castle_state` を配札から勝敗判定まで共通で使う。
+> `gopc/beleaguered_castle.h` の `beleaguered_castle_state` を配札から勝敗判定まで共通で使う。
 
 4枚のAを組札に置いて始め、場札8列の先端から1枚ずつ移す。すべての札が表向きで、山札や一時保管用のセルは使わない。
 

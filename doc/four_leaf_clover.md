@@ -1,6 +1,6 @@
 # 四つ葉のクローバー（Four Leaf Clover）
 
-> [ゲーム別の局面型](architecture.md#ゲーム別の局面型)と[全合法手の列挙](#全合法手の列挙)は未実装。移行後は `gopc/four_leaf_clover.h` の `four_leaf_clover_state` を配札から勝敗判定まで共通で使う。
+> `gopc/four_leaf_clover.h` の `four_leaf_clover_state` を配札から勝敗判定まで共通で使う。
 
 4×4の場から同スートの札を選び、合計15の数札またはJ・Q・Kの3枚を取り除く。空いた枠には山札から順に補充する。
 
