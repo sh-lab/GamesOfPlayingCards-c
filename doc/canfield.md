@@ -4,7 +4,7 @@
 
 ## ルールと配札
 
-`gopc/canfield.h` の `canfield_deal` に通常札52枚を渡す。ルールID案は `GOPC_RULE_CANFIELD_STANDARD`（`0x0B`）。
+`gopc/canfield.h` の `canfield_deal` に通常札52枚を渡す。ルールIDは `GOPC_RULE_CANFIELD_STANDARD`（`0x0B`）。
 
 最初の13枚を予備札の底から積み、14枚目を組札の最初の1枚にする。続く4枚は左から場札4列に1枚ずつ表向きに置く。残る34枚は山札の底から積む。捨て札は空。予備札は一番上の1枚を使える。
 

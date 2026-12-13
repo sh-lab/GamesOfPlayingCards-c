@@ -4,7 +4,7 @@
 
 ## ルールと配札
 
-`gopc/beleaguered_castle.h` の `beleaguered_castle_deal` に通常札52枚を渡す。ルールID案は `GOPC_RULE_BELEAGUERED_CASTLE_STANDARD`（`0x0C`）。
+`gopc/beleaguered_castle.h` の `beleaguered_castle_deal` に通常札52枚を渡す。ルールIDは `GOPC_RULE_BELEAGUERED_CASTLE_STANDARD`（`0x0C`）。
 
 入力から各スートのAを取り出し、それぞれの組札に置く。残り48枚は入力順を保ち、左から1列ずつ各6枚を底から積む。
 

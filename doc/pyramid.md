@@ -4,7 +4,7 @@
 
 ## ルールと配札
 
-`gopc/pyramid.h` の `pyramid_deal` に通常札52枚とジョーカー2枚を含む54枚を渡す。ルールID案は `GOPC_RULE_PYRAMID_STANDARD`（`0x08`）。
+`gopc/pyramid.h` の `pyramid_deal` に通常札52枚とジョーカー2枚を含む54枚を渡す。ルールIDは `GOPC_RULE_PYRAMID_STANDARD`（`0x08`）。
 
 入力中のジョーカーを取り分け、通常札の順序を保つ。先頭から上段1枚、次の段2枚という順で各段を左から右へ埋める。残り24枚は入力順に山札の底から積む。手札と捨て札は空。ジョーカーはID 52を枠0、53を枠1に置く。
 

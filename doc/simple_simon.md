@@ -4,7 +4,7 @@
 
 ## ルールと配札
 
-`gopc/simple_simon.h` の `simple_simon_deal` に通常札52枚を渡す。ルールID案は `GOPC_RULE_SIMPLE_SIMON_STANDARD`（`0x0E`）。
+`gopc/simple_simon.h` の `simple_simon_deal` に通常札52枚を渡す。ルールIDは `GOPC_RULE_SIMPLE_SIMON_STANDARD`（`0x0E`）。
 
 入力順に左から1列ずつ、底から先端へすべて表向きに配る。列0〜9の枚数は順に8・8・8・7・6・5・4・3・2・1枚。組札は空。山札やセルは使わない。
 

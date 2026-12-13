@@ -14,7 +14,7 @@
 | `gopc/klondike.h` | クロンダイクの[ルールID](klondike.md#ルールid)、配札、局面の参照、合法手の判定と適用、勝敗判定の関数 |
 | `gopc/freecell.h` | フリーセルのルールID、配札、局面の参照、合法手の判定と適用、勝敗判定の関数 |
 
-`gopc/klondike.h` と `gopc/freecell.h` は、関数の引数と戻り値に使う `gopc_state` の定義を `gopc/state.h` から読み込む。
+各ゲームのヘッダーは、関数の引数と戻り値に使う `gopc_state` の定義を `gopc/state.h` から読み込む。全ゲームのヘッダーは[ゲーム別の設計](#ゲーム別の設計)に記載する。
 
 ## 局面の基本構造
 
@@ -92,17 +92,10 @@ void gopc_shuffle_two_jokers(uint8_t out_deck[54], gopc_random_below random_belo
 
 ## ゲーム別の設計
 
-### 実装済み
-
-- [クロンダイク](klondike.md)
-- [フリーセル](freecell.md)
-
-### 実装前の設計
-
-C++版の配札と合法手を基にしたC版の設計案。以下のヘッダー、関数、ルールIDはまだ公開していない。各ゲームのルールIDはリンク先に記載する。
-
-| ゲーム | 公開ヘッダー案 | 操作の特徴 |
+| ゲーム | 公開ヘッダー | 操作の特徴 |
 | --- | --- | --- |
+| [クロンダイク](klondike.md) | `gopc/klondike.h` | 1枚／3枚めくり、再配布禁止／無制限 |
+| [フリーセル](freecell.md) | `gopc/freecell.h` | 4つの空きセルを使った場札の移動 |
 | [ゴルフ](golf.md) | `gopc/golf.h` | AとKの循環、ジョーカー0〜2枚 |
 | [ピラミッド](pyramid.md) | `gopc/pyramid.h` | 露出した札の除去、ジョーカー2枚 |
 | [カルキュレーション](calculation.md) | `gopc/calculation.h` | 組札ごとに異なるランクの進み方 |

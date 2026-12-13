@@ -4,7 +4,7 @@
 
 ## ルールと配札
 
-`gopc/calculation.h` の `calculation_deal` に通常札52枚を渡す。ルールID案は `GOPC_RULE_CALCULATION_STANDARD`（`0x09`）。
+`gopc/calculation.h` の `calculation_deal` に通常札52枚を渡す。ルールIDは `GOPC_RULE_CALCULATION_STANDARD`（`0x09`）。
 
 デッキの先頭から最初に現れるA、2、3、4を1枚ずつ取り出し、組札の列0〜3にそれぞれ置く。残った札の順序を保ち、最初の1枚を捨て札に、残る47枚を山札の底から積む。場札4列は空で始める。
 

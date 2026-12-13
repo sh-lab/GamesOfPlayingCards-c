@@ -4,7 +4,7 @@
 
 ## ルールと配札
 
-`gopc/four_leaf_clover.h` の `four_leaf_clover_deal` には、通常札から10を4枚（ID 36〜39）除いた48枚を渡す。ルールID案は `GOPC_RULE_FOUR_LEAF_CLOVER_STANDARD`（`0x0D`）。
+`gopc/four_leaf_clover.h` の `four_leaf_clover_deal` には、通常札から10を4枚（ID 36〜39）除いた48枚を渡す。ルールIDは `GOPC_RULE_FOUR_LEAF_CLOVER_STANDARD`（`0x0D`）。
 
 `gopc_shuffle_no_joker` を使う場合、呼び出し側で10だけを除き、残りの入力順を保つ。先頭16枚を左上から行ごとに左から右へ配り、残る32枚は入力の先頭側から補充に使う。
 

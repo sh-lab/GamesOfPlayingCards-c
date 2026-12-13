@@ -4,7 +4,7 @@
 
 ## ルールと配札
 
-`gopc/yukon.h` の `yukon_deal` に通常札52枚を渡す。ルールID案は `GOPC_RULE_YUKON_STANDARD`（`0x0A`）。
+`gopc/yukon.h` の `yukon_deal` に通常札52枚を渡す。ルールIDは `GOPC_RULE_YUKON_STANDARD`（`0x0A`）。
 
 入力の先頭から列0〜6を順に完成させる。列0は表1枚。列 `c`（1〜6）は裏札を `c` 枚置き、その上に表札を5枚置く。初期枚数は左から1・6・7・8・9・10・11枚。組札は空で、山札は使わない。
 
